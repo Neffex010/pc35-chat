@@ -8,6 +8,14 @@ const TEMAS = {
   5: "IoT"
 };
 
+const TEMA_TAGS = {
+  1: "IA",
+  2: "REDES",
+  3: "PROG",
+  4: "DB",
+  5: "IOT"
+};
+
 let conversations = [];
 let activeConversationId = null;
 let pendingRetryPayload = null;
@@ -110,9 +118,22 @@ async function loadConversations(selectId = null) {
   }
 }
 
+function getTemaTag(conv) {
+  const byId = TEMA_TAGS[Number(conv.tema_id)];
+  if (byId) return byId;
+
+  const name = String(conv.tema || "").toLowerCase();
+  if (name.includes("red")) return "REDES";
+  if (name.includes("program")) return "PROG";
+  if (name.includes("base") || name.includes("dato")) return "DB";
+  if (name.includes("iot")) return "IOT";
+  if (name.includes("inteligencia")) return "IA";
+  return "GEN";
+}
+
 function renderConversations() {
   if (!conversations.length) {
-    el.convList.innerHTML = `<div class="text-center text-secondary small py-4">No hay conversaciones registradas.</div>`;
+    el.convList.innerHTML = `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
     return;
   }
 
@@ -121,15 +142,25 @@ function renderConversations() {
     const isActive = conv.id === activeConversationId;
     const temaNombre = conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id || "-"}`;
     const div = document.createElement("div");
-    div.className = `conv-item p-2 mb-1 ${isActive ? "active" : ""}`;
+    div.className = `conv-item${isActive ? " active" : ""}`;
+    div.setAttribute("role", "button");
+    div.setAttribute("tabindex", "0");
+    div.setAttribute("aria-pressed", String(isActive));
     div.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="badge text-bg-dark border border-secondary-subtle">${temaNombre}</span>
-        <small class="text-secondary" style="font-size: 0.7rem;">${conv.estado || "activa"}</small>
+      <div class="conv-top">
+        <span class="conv-tag">${escapeHtml(getTemaTag(conv))}</span>
+        <span class="conv-state">${escapeHtml(conv.estado || "activa")}</span>
       </div>
-      <div class="fw-medium small text-truncate">${escapeHtml(conv.titulo || "Sin título")}</div>
+      <div class="conv-title">${escapeHtml(conv.titulo || "Sin título")}</div>
     `;
+    div.querySelector(".conv-tag").title = temaNombre;
     div.addEventListener("click", () => selectConversation(conv.id));
+    div.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectConversation(conv.id);
+      }
+    });
     el.convList.appendChild(div);
   });
 }
@@ -148,7 +179,7 @@ async function selectConversation(conversationId) {
   el.btnSend.disabled = false;
 
   setStatus("Cargando historial...", "info");
-  el.messagesContainer.innerHTML = `<div class="m-auto text-secondary small">Cargando mensajes...</div>`;
+  el.messagesContainer.innerHTML = `<div class="messages-empty"><span class="mono-hint">SYS // LOADING_HISTORY</span></div>`;
 
   try {
     const data = await callWebhook({
@@ -168,7 +199,12 @@ async function selectConversation(conversationId) {
 function renderMessages(mensajes) {
   el.messagesContainer.innerHTML = "";
   if (!mensajes.length) {
-    el.messagesContainer.innerHTML = `<div class="m-auto text-secondary small">Aún no hay mensajes en esta conversación. Escribe el primero abajo.</div>`;
+    el.messagesContainer.innerHTML = `
+      <div class="messages-empty">
+        <p>Aún no hay mensajes en esta conversación.<br>Escribe el primero abajo.</p>
+        <span class="mono-hint">SYS // EMPTY_THREAD</span>
+      </div>
+    `;
     return;
   }
 
@@ -182,22 +218,82 @@ function renderMessages(mensajes) {
 }
 
 function appendMessageBubble(role, text, timestamp = "") {
-  const placeholder = el.messagesContainer.querySelector(".m-auto");
+  const placeholder = el.messagesContainer.querySelector(".messages-empty, .m-auto");
   if (placeholder) placeholder.remove();
 
-  const bubble = document.createElement("div");
-  bubble.className = `msg-bubble ${role === "user" ? "msg-user" : "msg-assistant"}`;
-  bubble.textContent = text;
+  const isUser = role === "user";
+  const bubble = document.createElement("article");
+  bubble.className = `msg-bubble ${isUser ? "msg-user" : "msg-assistant"}`;
+
+  const head = document.createElement("div");
+  head.className = "msg-head";
+
+  const roleEl = document.createElement("span");
+  roleEl.className = "msg-role";
+  roleEl.textContent = isUser ? "[USER]" : "[ASSISTANT_AI]";
+  head.appendChild(roleEl);
 
   if (timestamp) {
     const timeEl = document.createElement("span");
     timeEl.className = "msg-time";
     timeEl.textContent = timestamp;
-    bubble.appendChild(timeEl);
+    head.appendChild(timeEl);
   }
 
+  const body = document.createElement("div");
+  body.className = "msg-body";
+  if (isUser) {
+    body.textContent = String(text ?? "");
+  } else {
+    body.innerHTML = formatAssistantHtml(String(text ?? ""));
+  }
+
+  bubble.appendChild(head);
+  bubble.appendChild(body);
   el.messagesContainer.appendChild(bubble);
   scrollToBottom();
+}
+
+function formatAssistantHtml(raw) {
+  const escaped = escapeHtml(String(raw ?? ""));
+
+  return escaped
+    .split("```")
+    .map((segment, index) => {
+      if (index % 2 === 1) return renderCodeBlock(segment);
+      return formatInlineMarkup(segment);
+    })
+    .join("");
+}
+
+function formatInlineMarkup(segment) {
+  return segment
+    .split(/`([^`\n]+)`/)
+    .map((part, index) => {
+      if (index % 2 === 1) return `<code class="msg-inline-code">${part}</code>`;
+      return part.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    })
+    .join("");
+}
+
+function renderCodeBlock(segment) {
+  const clean = segment.replace(/^\n+/, "").replace(/\n+$/, "");
+  const firstBreak = clean.indexOf("\n");
+  let lang = "code";
+  let code = clean;
+
+  if (firstBreak !== -1) {
+    const candidate = clean.slice(0, firstBreak).trim();
+    if (/^[a-z0-9+#._-]{1,20}$/i.test(candidate)) {
+      lang = candidate;
+      code = clean.slice(firstBreak + 1);
+    }
+  } else if (/^[a-z0-9+#._-]{1,20}$/i.test(clean.trim())) {
+    lang = clean.trim();
+    code = "";
+  }
+
+  return `<pre class="msg-code"><span class="msg-code-lang">${lang}</span><code>${code}</code></pre>`;
 }
 
 function scrollToBottom() {

@@ -1,76 +1,160 @@
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plataforma Conversacional IA — PC 3.5</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0C0E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B0C0E'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23D9FF00' stroke-width='2'/%3E%3Cpath d='M12 2v4M20 2v4M12 26v4M20 26v4M2 12h4M2 20h4M26 12h4M26 20h4' stroke='%23D9FF00' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Asistente TIC // PC 3.5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-layout">
-    <aside class="sidebar border-end border-secondary-subtle d-flex flex-column">
-      <div class="p-3 border-bottom border-secondary-subtle d-flex align-items-center justify-content-between">
-        <span class="fw-semibold text-truncate"><i class="bi bi-cpu me-2 text-primary"></i>Asistente TIC</span>
-        <button id="btnRefresh" class="btn btn-sm btn-outline-secondary" title="Actualizar lista">
-          <i class="bi bi-arrow-clockwise"></i>
-        </button>
-      </div>
+  <div class="bento-app">
 
-      <form id="formNewConv" class="p-3 border-bottom border-secondary-subtle bg-body-tertiary">
-        <div class="mb-2">
-          <label for="selectTema" class="form-label small text-secondary mb-1">Tema</label>
-          <select id="selectTema" class="form-select form-select-sm" required>
-            <option value="1">1 · Inteligencia Artificial</option>
-            <option value="2">2 · Redes</option>
-            <option value="3">3 · Programación</option>
-            <option value="4">4 · Bases de datos</option>
-            <option value="5">5 · IoT</option>
-          </select>
-        </div>
-        <div class="mb-2">
-          <input id="inputTitulo" type="text" class="form-control form-control-sm" placeholder="Título de la conversación..." maxlength="120" required>
-        </div>
-        <button type="submit" id="btnCreateConv" class="btn btn-primary btn-sm w-100">
-          <i class="bi bi-plus-lg me-1"></i>Nueva conversación
-        </button>
-      </form>
+    <!-- ================= COLUMNA IZQUIERDA ================= -->
+    <aside class="bento-col bento-col--left" aria-label="Panel de control">
 
-      <div id="convList" class="flex-grow-1 overflow-auto p-2">
-        <div class="text-center text-secondary small py-4">Cargando conversaciones...</div>
-      </div>
+      <!-- Módulo 1 · Marca / Sistema -->
+      <section class="bento-card brand-card">
+        <div class="brand-top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+              <rect x="6" y="6" width="12" height="12"></rect>
+              <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path>
+            </svg>
+          </span>
+          <span class="brand-index">SYS.35</span>
+        </div>
+
+        <h1 class="brand-title">
+          <span>ASISTENTE TIC</span>
+          <span class="brand-sub"><span class="brand-slash">//</span> PC 3.5</span>
+        </h1>
+
+        <p class="arch-stack" aria-label="Arquitectura: n8n, AWS y OpenAI">
+          <span class="arch-node arch-node--acid">n8n</span>
+          <span class="arch-plus">+</span>
+          <span class="arch-node">AWS</span>
+          <span class="arch-plus">+</span>
+          <span class="arch-node arch-node--cyan">OpenAI</span>
+        </p>
+
+        <div class="brand-actions">
+          <span class="brand-status"><span class="brand-dot" aria-hidden="true"></span>STATIC / GH-PAGES</span>
+          <button id="btnRefresh" class="btn-brutal btn-icon" type="button" title="Actualizar lista de conversaciones" aria-label="Actualizar lista de conversaciones">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.4 5.7"></path>
+              <path d="M20 4v7h-7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Módulo 2 · Nuevo hilo -->
+      <section class="bento-card panel">
+        <header class="panel-head">
+          <h2 class="panel-title">NUEVO HILO</h2>
+          <span class="panel-code">/FORM_01</span>
+        </header>
+
+        <form id="formNewConv" class="stack-form">
+          <div class="field">
+            <label for="selectTema">TEMA</label>
+            <div class="select-wrap">
+              <select id="selectTema" required>
+                <option value="1">1 · Inteligencia Artificial</option>
+                <option value="2">2 · Redes</option>
+                <option value="3">3 · Programación</option>
+                <option value="4">4 · Bases de datos</option>
+                <option value="5">5 · IoT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="inputTitulo">TÍTULO</label>
+            <input id="inputTitulo" type="text" placeholder="Título de la conversación..." maxlength="120" autocomplete="off" required>
+          </div>
+
+          <button type="submit" id="btnCreateConv" class="btn-brutal btn-block">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            NUEVA CONVERSACIÓN
+          </button>
+        </form>
+      </section>
+
+      <!-- Módulo 3 · Archivo de conversaciones -->
+      <section class="bento-card panel panel--grow archive-card">
+        <header class="panel-head">
+          <h2 class="panel-title">ARCHIVO</h2>
+          <span class="panel-code">#CONVERSATIONS</span>
+        </header>
+        <div id="convList" class="conv-list" aria-label="Lista de conversaciones">
+          <div class="list-empty">CARGANDO CONVERSACIONES...</div>
+        </div>
+      </section>
+
     </aside>
 
-    <main class="chat-main d-flex flex-column">
-      <header class="p-3 border-bottom border-secondary-subtle d-flex align-items-center justify-content-between bg-body-tertiary">
-        <div class="overflow-hidden">
-          <h6 id="chatTitle" class="mb-0 text-truncate">Selecciona o crea una conversación</h6>
-          <small id="chatMeta" class="text-secondary font-monospace">Sin hilo activo</small>
+    <!-- ================= COLUMNA DERECHA ================= -->
+    <main class="bento-col bento-col--right">
+
+      <!-- Módulo 1 · Header del hilo -->
+      <header class="bento-card chat-header">
+        <div class="chat-head-main">
+          <span class="chat-kicker">HILO ACTIVO</span>
+          <h2 id="chatTitle">Selecciona o crea una conversación</h2>
+          <p id="chatMeta">Sin hilo activo</p>
         </div>
         <span id="statusBadge" class="badge text-bg-secondary">Listo</span>
       </header>
 
-      <div id="alertBox" class="alert alert-danger rounded-0 mb-0 py-2 px-3 d-none d-flex align-items-center justify-content-between" role="alert">
-        <span id="alertText" class="small"></span>
-        <button id="btnRetry" type="button" class="btn btn-sm btn-outline-light ms-2 d-none">Reintentar</button>
-      </div>
+      <!-- Módulo 2 · Stream de mensajes -->
+      <section class="bento-card stream-card">
+        <div id="alertBox" class="alert-box d-none" role="alert">
+          <span class="alert-icon" aria-hidden="true">!</span>
+          <span id="alertText"></span>
+          <button id="btnRetry" type="button" class="btn-brutal btn-retry d-none">REINTENTAR</button>
+        </div>
 
-      <section id="messagesContainer" class="flex-grow-1 overflow-auto p-3 p-md-4 d-flex flex-column gap-3">
-        <div class="m-auto text-center text-secondary">
-          <i class="bi bi-chat-square-text fs-1 d-block mb-2"></i>
-          <p class="mb-0">Elige una conversación de la izquierda o crea una nueva para comenzar.</p>
+        <div id="messagesContainer" class="messages" role="log" aria-live="polite">
+          <div class="messages-empty">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+              <path d="M4 5h16v11H9l-5 4z"></path>
+              <path d="M8 9h8M8 12h5"></path>
+            </svg>
+            <p>Elige una conversación de la izquierda o crea una nueva para comenzar.</p>
+            <span class="mono-hint">SYS // AWAITING_INPUT</span>
+          </div>
         </div>
       </section>
 
-      <footer class="p-3 border-top border-secondary-subtle bg-body-tertiary">
-        <form id="formMessage" class="d-flex gap-2 align-items-end">
-          <textarea id="inputPregunta" class="form-control" rows="1" placeholder="Escribe tu pregunta... (Enter envía, Shift+Enter salto de línea)" disabled required></textarea>
-          <button id="btnSend" type="submit" class="btn btn-primary px-3" disabled>
-            <i class="bi bi-send-fill"></i>
+      <!-- Módulo 3 · Dock de entrada -->
+      <section class="bento-card composer-card">
+        <form id="formMessage" class="composer">
+          <div class="composer-field">
+            <div class="composer-top">
+              <label for="inputPregunta" class="composer-label">PROMPT</label>
+              <span class="composer-hint">ENTER ENVÍA · SHIFT+ENTER SALTO</span>
+            </div>
+            <textarea id="inputPregunta" rows="1" placeholder="Escribe tu pregunta..." disabled required></textarea>
+          </div>
+          <button id="btnSend" type="submit" class="btn-brutal btn-send" aria-label="Enviar mensaje" disabled>
+            <span>ENVIAR</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <path d="M4 12h14"></path>
+              <path d="M12 5l7 7-7 7"></path>
+            </svg>
           </button>
         </form>
-      </footer>
+      </section>
+
     </main>
   </div>
 
