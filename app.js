@@ -1,4 +1,6 @@
 const WEBHOOK_URL = "https://neffecg.app.n8n.cloud/webhook/pc35-chat";
+const MAX_PREGUNTA_LENGTH = 4000;
+const REQUEST_TIMEOUT_MS = 35000;
 
 const TEMAS = {
   1: "IA",
@@ -30,6 +32,7 @@ const el = {
   btnRefresh: document.getElementById("btnRefresh"),
   chatTitle: document.getElementById("chatTitle"),
   chatMeta: document.getElementById("chatMeta"),
+  selectIntegracion: document.getElementById("selectIntegracion"),
   statusBadge: document.getElementById("statusBadge"),
   alertBox: document.getElementById("alertBox"),
   alertText: document.getElementById("alertText"),
@@ -37,7 +40,8 @@ const el = {
   messagesContainer: document.getElementById("messagesContainer"),
   formMessage: document.getElementById("formMessage"),
   inputPregunta: document.getElementById("inputPregunta"),
-  btnSend: document.getElementById("btnSend")
+  btnSend: document.getElementById("btnSend"),
+  btnSendText: document.getElementById("btnSendText")
 };
 
 function generateUUID() {
@@ -48,6 +52,26 @@ function generateUUID() {
     const r = (Math.random() * 16) | 0;
     const v = c === "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
+  });
+}
+
+function formatLocalTime(rawTime) {
+  if (!rawTime) return "";
+  const str = String(rawTime).trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(str)) return str;
+  const normalized = str.includes("T") ? str : str.replace(" ", "T");
+  const withZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(normalized)
+    ? normalized
+    : `${normalized.slice(0, 23)}Z`;
+  const date = new Date(withZone);
+  if (Number.isNaN(date.getTime())) return str;
+  return date.toLocaleString("es-MX", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
   });
 }
 
@@ -69,25 +93,59 @@ function clearError() {
   pendingRetryPayload = null;
 }
 
-async function callWebhook(payload) {
-  const response = await fetch(WEBHOOK_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-
-  const rawText = await response.text();
-  let data = {};
+async function callWebhook(payload, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    data = rawText ? JSON.parse(rawText) : {};
-  } catch {
-    throw new Error(`Respuesta no válida del servidor (HTTP ${response.status})`);
+    const response = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const rawText = await response.text();
+    let data = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      throw new Error(`Respuesta no válida del servidor (HTTP ${response.status})`);
+    }
+    if (!response.ok || data.ok === false) {
+      const errMsg =
+        typeof data.error === "object" && data.error !== null
+          ? data.error.message || data.error.code
+          : data.error || data.message;
+      throw new Error(errMsg || `Error HTTP ${response.status}`);
+    }
+    return data;
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error("Tiempo de espera agotado al consultar el servidor.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  if (!response.ok || data.ok === false) {
-    throw new Error(data.error || data.message || `Error HTTP ${response.status}`);
+async function checkRequestStatus(conversationId, requestId) {
+  try {
+    const statusData = await callWebhook(
+      {
+        accion: "consultar_estado",
+        conversation_id: conversationId,
+        request_id: requestId
+      },
+      10000
+    );
+    const estado = String(statusData.estado || "").toLowerCase();
+    if (estado === "completado" && statusData.respuesta) {
+      return statusData;
+    }
+  } catch {
+    // Si falla la consulta de estado, se continúa con el manejo de error estándar
   }
-  return data;
+  return null;
 }
 
 function extractArray(data, candidateKeys) {
@@ -104,7 +162,6 @@ async function loadConversations(selectId = null) {
     const data = await callWebhook({ accion: "listar_conversaciones" });
     conversations = extractArray(data, ["conversaciones", "conversations", "items", "data"]);
     renderConversations();
-
     if (selectId) {
       await selectConversation(selectId);
     } else if (!activeConversationId && conversations.length > 0) {
@@ -121,7 +178,6 @@ async function loadConversations(selectId = null) {
 function getTemaTag(conv) {
   const byId = TEMA_TAGS[Number(conv.tema_id)];
   if (byId) return byId;
-
   const name = String(conv.tema || "").toLowerCase();
   if (name.includes("red")) return "REDES";
   if (name.includes("program")) return "PROG";
@@ -136,7 +192,6 @@ function renderConversations() {
     el.convList.innerHTML = `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
     return;
   }
-
   el.convList.innerHTML = "";
   conversations.forEach((conv) => {
     const isActive = conv.id === activeConversationId;
@@ -169,18 +224,14 @@ async function selectConversation(conversationId) {
   activeConversationId = conversationId;
   clearError();
   renderConversations();
-
   const conv = conversations.find((c) => c.id === conversationId);
   const temaNombre = conv ? (conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id}`) : "";
   el.chatTitle.textContent = conv ? conv.titulo : "Conversación";
   el.chatMeta.textContent = `${temaNombre ? temaNombre + " · " : ""}ID: ${conversationId}`;
-
   el.inputPregunta.disabled = false;
   el.btnSend.disabled = false;
-
   setStatus("Cargando historial...", "info");
   el.messagesContainer.innerHTML = `<div class="messages-empty"><span class="mono-hint">SYS // LOADING_HISTORY</span></div>`;
-
   try {
     const data = await callWebhook({
       accion: "obtener_mensajes",
@@ -203,11 +254,9 @@ function renderMessages(mensajes) {
       <div class="messages-empty">
         <p>Aún no hay mensajes en esta conversación.<br>Escribe el primero abajo.</p>
         <span class="mono-hint">SYS // EMPTY_THREAD</span>
-      </div>
-    `;
+      </div>`;
     return;
   }
-
   mensajes.forEach((m) => {
     const role = (m.rol || m.role || "user").toLowerCase();
     const content = m.contenido ?? m.content ?? m.pregunta ?? m.respuesta ?? "";
@@ -220,23 +269,20 @@ function renderMessages(mensajes) {
 function appendMessageBubble(role, text, timestamp = "") {
   const placeholder = el.messagesContainer.querySelector(".messages-empty, .m-auto");
   if (placeholder) placeholder.remove();
-
   const isUser = role === "user";
   const bubble = document.createElement("article");
   bubble.className = `msg-bubble ${isUser ? "msg-user" : "msg-assistant"}`;
 
   const head = document.createElement("div");
   head.className = "msg-head";
-
   const roleEl = document.createElement("span");
   roleEl.className = "msg-role";
   roleEl.textContent = isUser ? "[USER]" : "[ASSISTANT_AI]";
   head.appendChild(roleEl);
-
   if (timestamp) {
     const timeEl = document.createElement("span");
     timeEl.className = "msg-time";
-    timeEl.textContent = timestamp;
+    timeEl.textContent = formatLocalTime(timestamp);
     head.appendChild(timeEl);
   }
 
@@ -252,13 +298,13 @@ function appendMessageBubble(role, text, timestamp = "") {
   bubble.appendChild(body);
   el.messagesContainer.appendChild(bubble);
   scrollToBottom();
+  return bubble;
 }
 
 function formatAssistantHtml(raw) {
   const escaped = escapeHtml(String(raw ?? ""));
-
   return escaped
-    .split("```")
+    .split("`")
     .map((segment, index) => {
       if (index % 2 === 1) return renderCodeBlock(segment);
       return formatInlineMarkup(segment);
@@ -281,7 +327,6 @@ function renderCodeBlock(segment) {
   const firstBreak = clean.indexOf("\n");
   let lang = "code";
   let code = clean;
-
   if (firstBreak !== -1) {
     const candidate = clean.slice(0, firstBreak).trim();
     if (/^[a-z0-9+#._-]{1,20}$/i.test(candidate)) {
@@ -292,7 +337,6 @@ function renderCodeBlock(segment) {
     lang = clean.trim();
     code = "";
   }
-
   return `<pre class="msg-code"><span class="msg-code-lang">${lang}</span><code>${code}</code></pre>`;
 }
 
@@ -308,42 +352,70 @@ function escapeHtml(str) {
 
 async function handleSendMessage(payloadOverride = null) {
   if (isSending || !activeConversationId) return;
-
   const isRetry = Boolean(payloadOverride);
   const pregunta = isRetry ? payloadOverride.pregunta : el.inputPregunta.value.trim();
   if (!pregunta) return;
+  if (pregunta.length > MAX_PREGUNTA_LENGTH) {
+    showError(`La pregunta excede el límite máximo de ${MAX_PREGUNTA_LENGTH} caracteres.`);
+    return;
+  }
 
   const payload = payloadOverride || {
     accion: "enviar_mensaje",
     conversation_id: activeConversationId,
     request_id: generateUUID(),
     pregunta,
-    integracion: "http"
+    integracion: el.selectIntegracion ? el.selectIntegracion.value : "http"
   };
 
   clearError();
   isSending = true;
   el.inputPregunta.disabled = true;
   el.btnSend.disabled = true;
+  if (el.btnSendText) el.btnSendText.textContent = "ENVIANDO...";
   setStatus("Consultando IA...", "warning");
 
+  let userBubble = null;
   if (!isRetry) {
     el.inputPregunta.value = "";
-    appendMessageBubble("user", pregunta, "Enviando...");
+    userBubble = appendMessageBubble("user", pregunta, "Enviando...");
   }
 
   try {
-    const data = await callWebhook(payload);
+    let data = null;
+    if (isRetry) {
+      data = await checkRequestStatus(payload.conversation_id, payload.request_id);
+    }
+    if (!data) {
+      data = await callWebhook(payload);
+    }
     const respuesta = data.respuesta || "(Sin contenido de respuesta)";
-    appendMessageBubble("assistant", respuesta, "Completado");
+    const timeStampFinal = data.creada_en || new Date().toISOString();
+    if (userBubble) {
+      const userTimeEl = userBubble.querySelector(".msg-time");
+      if (userTimeEl) userTimeEl.textContent = formatLocalTime(timeStampFinal);
+    }
+    appendMessageBubble("assistant", respuesta, timeStampFinal);
     setStatus("Conectado", "success");
   } catch (err) {
+    const recovered = await checkRequestStatus(payload.conversation_id, payload.request_id);
+    if (recovered) {
+      const timeStampFinal = recovered.creada_en || new Date().toISOString();
+      if (userBubble) {
+        const userTimeEl = userBubble.querySelector(".msg-time");
+        if (userTimeEl) userTimeEl.textContent = formatLocalTime(timeStampFinal);
+      }
+      appendMessageBubble("assistant", recovered.respuesta, timeStampFinal);
+      setStatus("Conectado", "success");
+      return;
+    }
     setStatus("Error de envío", "danger");
     showError(`Error al procesar mensaje: ${err.message}`, payload);
   } finally {
     isSending = false;
     el.inputPregunta.disabled = false;
     el.btnSend.disabled = false;
+    if (el.btnSendText) el.btnSendText.textContent = "ENVIAR";
     el.inputPregunta.focus();
   }
 }
@@ -353,11 +425,9 @@ el.formNewConv.addEventListener("submit", async (e) => {
   const tema_id = Number(el.selectTema.value);
   const titulo = el.inputTitulo.value.trim();
   if (!titulo) return;
-
   clearError();
   el.btnCreateConv.disabled = true;
   setStatus("Creando hilo...", "info");
-
   try {
     const data = await callWebhook({
       accion: "crear_conversacion",
