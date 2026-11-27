@@ -5,6 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Asistente TIC // PC 3.5</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("pc35-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.dataset.theme = saved;
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -58,14 +66,20 @@
             <span class="brand-dot"></span>
             <span id="statusBadge" class="badge">Listo</span>
           </span>
-          <button id="btnRefresh" type="button" class="btn-brutal btn-icon" title="Recargar"
-            aria-label="Recargar conversaciones">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              stroke-linecap="square">
-              <path d="M21 12a9 9 0 1 1-3-6.7" />
-              <path d="M21 4v5h-5" />
-            </svg>
-          </button>
+          <div class="brand-btns">
+            <button id="btnTheme" type="button" class="btn-brutal btn-theme" title="Tema: Automático (según sistema)"
+              aria-label="Cambiar tema">
+              AUTO
+            </button>
+            <button id="btnRefresh" type="button" class="btn-brutal btn-icon" title="Recargar"
+              aria-label="Recargar conversaciones">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="square">
+                <path d="M21 12a9 9 0 1 1-3-6.7" />
+                <path d="M21 4v5h-5" />
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -103,7 +117,7 @@
       </form>
 
       <!-- Archivo -->
-      <section class="bento-card archive-card panel--grow">
+      <section class="bento-card archive-card">
         <div class="panel-head">
           <h2 class="panel-title">ARCHIVO</h2>
           <span class="panel-code">#CONVERSATIONS</span>

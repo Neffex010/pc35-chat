@@ -1,28 +1,108 @@
 /* ==========================================================================
 ASISTENTE TIC // PC 3.5
-Bento Grid + Neo-Brutalismo
+Bento Grid + Neo-Brutalismo (Claro + Grafito Auto/Manual)
 ========================================================================== */
 :root {
+  color-scheme: light;
   --bg: #f4f1ea;
+  --bg-dot: rgba(17, 17, 17, 0.85);
   --surface: #ffffff;
   --surface-alt: #fafafa;
+  --surface-hover: #fffbeb;
   --ink: #111111;
+  --ink-hard: #111111;
+  --strong-ink: #111111;
   --muted: #4b5563;
-  --border: 3px solid #111111;
-  --border-sm: 2px solid #111111;
-  --shadow: 5px 5px 0px #111111;
-  --shadow-sm: 3px 3px 0px #111111;
+  --line: #111111;
+  --line-subtle: #111111;
+  --border: 3px solid var(--line);
+  --border-sm: 2px solid var(--line);
+  --shadow: 5px 5px 0px var(--line);
+  --shadow-sm: 3px 3px 0px var(--line);
+  --shadow-xs: 2px 2px 0px var(--line);
   --yellow: #fde047;
   --cyan: #67e8f9;
-  --cyan-soft: #ecfeff;
   --lime: #bef264;
   --pink: #f9a8d4;
   --orange: #fdba74;
   --red: #fca5a5;
+  --notice-bg: #fffbeb;
+  --bubble-user: #fef9c3;
+  --bubble-assistant: #ecfeff;
+  --stream-dot: rgba(17, 17, 17, 0.14);
+  --disabled-bg: #e5e7eb;
+  --disabled-ink: #6b7280;
+  --disabled-border: #9ca3af;
+  --badge-neutral-bg: #e5e7eb;
+  --tag-bg: #e5e7eb;
+  --index-bg: #111111;
+  --index-border: transparent;
+  --dot-status: #111111;
+  --slash-ink: #111111;
   --gap: 12px;
   --radius: 0px;
   --font-ui: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1d2029;
+  --bg-dot: rgba(244, 241, 234, 0.14);
+  --surface: #262a36;
+  --surface-alt: #20232e;
+  --surface-hover: #2f3444;
+  --ink: #f4f1ea;
+  --ink-hard: #111111;
+  --strong-ink: #ffffff;
+  --muted: #9ca3af;
+  --line: #0b0c10;
+  --line-subtle: rgba(244, 241, 234, 0.22);
+  --yellow: #facc15;
+  --notice-bg: #2e2a23;
+  --bubble-user: #333124;
+  --bubble-assistant: #223038;
+  --stream-dot: rgba(244, 241, 234, 0.1);
+  --disabled-bg: #1b1e27;
+  --disabled-ink: #6b7280;
+  --disabled-border: #374151;
+  --badge-neutral-bg: #20232e;
+  --tag-bg: #20232e;
+  --index-bg: #0b0c10;
+  --index-border: #374151;
+  --dot-status: #bef264;
+  --slash-ink: #facc15;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1d2029;
+    --bg-dot: rgba(244, 241, 234, 0.14);
+    --surface: #262a36;
+    --surface-alt: #20232e;
+    --surface-hover: #2f3444;
+    --ink: #f4f1ea;
+    --ink-hard: #111111;
+    --strong-ink: #ffffff;
+    --muted: #9ca3af;
+    --line: #0b0c10;
+    --line-subtle: rgba(244, 241, 234, 0.22);
+    --yellow: #facc15;
+    --notice-bg: #2e2a23;
+    --bubble-user: #333124;
+    --bubble-assistant: #223038;
+    --stream-dot: rgba(244, 241, 234, 0.1);
+    --disabled-bg: #1b1e27;
+    --disabled-ink: #6b7280;
+    --disabled-border: #374151;
+    --badge-neutral-bg: #20232e;
+    --tag-bg: #20232e;
+    --index-bg: #0b0c10;
+    --index-border: #374151;
+    --dot-status: #bef264;
+    --slash-ink: #facc15;
+  }
 }
 
 *,
@@ -41,7 +121,7 @@ body {
   overflow: hidden;
   font-family: var(--font-ui);
   background-color: var(--bg);
-  background-image: radial-gradient(#111111 0.85px, transparent 0.85px);
+  background-image: radial-gradient(var(--bg-dot) 0.9px, transparent 0.9px);
   background-size: 20px 20px;
   color: var(--ink);
   font-size: 15px;
@@ -68,7 +148,7 @@ button {
 /* Scrollbars técnicas */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #111111 transparent;
+  scrollbar-color: var(--line) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -78,12 +158,12 @@ button {
 
 *::-webkit-scrollbar-track {
   background: var(--surface-alt);
-  border-left: 2px solid #111111;
+  border-left: 2px solid var(--line);
 }
 
 *::-webkit-scrollbar-thumb {
   background: var(--yellow);
-  border: 2px solid #111111;
+  border: 2px solid var(--line);
 }
 
 *::-webkit-scrollbar-thumb:hover {
@@ -163,10 +243,10 @@ MÓDULO 1 · MARCA / SISTEMA
   justify-content: center;
   width: 30px;
   height: 30px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--yellow);
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
 }
 
 .brand-mark svg {
@@ -178,7 +258,8 @@ MÓDULO 1 · MARCA / SISTEMA
   display: inline-block;
   padding: 2px 7px;
   color: var(--yellow);
-  background: var(--ink);
+  background: var(--index-bg);
+  border: 1px solid var(--index-border);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
@@ -208,7 +289,7 @@ MÓDULO 1 · MARCA / SISTEMA
 }
 
 .brand-slash {
-  color: var(--ink);
+  color: var(--slash-ink);
 }
 
 .arch-stack {
@@ -233,15 +314,17 @@ MÓDULO 1 · MARCA / SISTEMA
 }
 
 .arch-node--acid {
+  color: var(--ink-hard);
   background: var(--lime);
 }
 
 .arch-node--cyan {
+  color: var(--ink-hard);
   background: var(--cyan);
 }
 
 .arch-plus {
-  color: var(--ink);
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 700;
@@ -251,7 +334,7 @@ MÓDULO 1 · MARCA / SISTEMA
   margin: 0;
   padding: 5px 8px;
   color: var(--ink);
-  background: #fffbeb;
+  background: var(--notice-bg);
   border: var(--border-sm);
   font-family: var(--font-mono);
   font-size: 0.67rem;
@@ -259,6 +342,7 @@ MÓDULO 1 · MARCA / SISTEMA
 }
 
 .demo-notice strong {
+  color: var(--ink-hard);
   background: var(--orange);
   padding: 0 4px;
 }
@@ -270,7 +354,13 @@ MÓDULO 1 · MARCA / SISTEMA
   gap: 8px;
   margin-top: 1px;
   padding-top: 8px;
-  border-top: 2px solid #111111;
+  border-top: 2px solid var(--line);
+}
+
+.brand-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .brand-status {
@@ -288,7 +378,7 @@ MÓDULO 1 · MARCA / SISTEMA
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--dot-status);
   animation: pulse-dot 1.4s infinite;
 }
 
@@ -315,7 +405,7 @@ BOTONES BRUTALISTAS
   justify-content: center;
   gap: 8px;
   padding: 7px 12px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--yellow);
   border: var(--border);
   border-radius: var(--radius);
@@ -335,18 +425,18 @@ BOTONES BRUTALISTAS
 
 .btn-brutal:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #111111;
+  box-shadow: 1px 1px 0 var(--line);
 }
 
 .btn-brutal:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--cyan);
   outline-offset: 2px;
 }
 
 .btn-brutal:disabled {
-  color: var(--muted);
-  background: #e5e7eb;
-  border-color: #9ca3af;
+  color: var(--disabled-ink);
+  background: var(--disabled-bg);
+  border-color: var(--disabled-border);
   box-shadow: none;
   transform: none;
   cursor: not-allowed;
@@ -360,13 +450,32 @@ BOTONES BRUTALISTAS
   width: 34px;
   height: 32px;
   padding: 0;
-  background: var(--surface);
+  color: var(--ink);
+  background: var(--surface-alt);
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-icon:hover:not(:disabled) {
+  color: var(--ink-hard);
   background: var(--yellow);
+}
+
+.btn-theme {
+  height: 32px;
+  padding: 0 9px;
+  color: var(--ink);
+  background: var(--surface-alt);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+}
+
+.btn-theme:hover:not(:disabled) {
+  color: var(--ink-hard);
+  background: var(--cyan);
 }
 
 .btn-block {
@@ -387,6 +496,7 @@ PANELES Y FORMULARIOS
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
+  color: var(--ink-hard);
   background: var(--yellow);
   border-bottom: var(--border);
 }
@@ -407,13 +517,13 @@ PANELES Y FORMULARIOS
   content: "";
   width: 7px;
   height: 7px;
-  background: var(--ink);
+  background: var(--ink-hard);
 }
 
 .panel-code {
   padding: 1px 6px;
   background: var(--surface);
-  border: 1.5px solid #111111;
+  border: 1.5px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -448,7 +558,7 @@ PANELES Y FORMULARIOS
   width: 100%;
   padding: 6px 9px;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--surface-alt);
   border: var(--border-sm);
   border-radius: var(--radius);
   font-family: var(--font-mono);
@@ -466,8 +576,8 @@ PANELES Y FORMULARIOS
 .composer textarea:focus,
 .select-wrap--mini select:focus {
   outline: none;
-  background: #fffbeb;
-  box-shadow: 3px 3px 0 #111111;
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .select-wrap {
@@ -490,18 +600,18 @@ PANELES Y FORMULARIOS
   right: 13px;
   width: 8px;
   height: 8px;
-  border-right: 2.5px solid #111111;
-  border-bottom: 2.5px solid #111111;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
 
 .select-wrap--mini select {
   padding: 6px 30px 6px 10px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--cyan);
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 700;
@@ -512,6 +622,8 @@ PANELES Y FORMULARIOS
   right: 10px;
   width: 6px;
   height: 6px;
+  border-right-color: var(--ink-hard);
+  border-bottom-color: var(--ink-hard);
 }
 
 /* ==========================================================================
@@ -541,31 +653,33 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   flex-direction: column;
   gap: 5px;
   padding: 9px 11px;
+  color: var(--ink);
   background: var(--surface);
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
 }
 
 .conv-item:hover {
-  background: #fffbeb;
+  background: var(--surface-hover);
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 #111111;
+  box-shadow: var(--shadow-sm);
 }
 
 .conv-item:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #111111;
+  box-shadow: 1px 1px 0 var(--line);
 }
 
 .conv-item:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--cyan);
   outline-offset: 2px;
 }
 
 .conv-item.active {
   padding: 8px 10px;
+  color: var(--ink-hard);
   background: var(--lime);
   border: var(--border);
   box-shadow: var(--shadow-sm);
@@ -584,8 +698,8 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   align-items: center;
   padding: 2px 7px;
   color: var(--ink);
-  background: #e5e7eb;
-  border: 1.5px solid #111111;
+  background: var(--tag-bg);
+  border: 1.5px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -594,7 +708,7 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
 
 .conv-item.active .conv-tag {
   color: var(--yellow);
-  background: var(--ink);
+  background: var(--index-bg);
 }
 
 .conv-state {
@@ -610,7 +724,7 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
 }
 
 .conv-item.active .conv-state {
-  color: var(--ink);
+  color: var(--ink-hard);
 }
 
 .conv-title {
@@ -623,6 +737,10 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.conv-item.active .conv-title {
+  color: var(--ink-hard);
 }
 
 .list-empty {
@@ -668,7 +786,8 @@ MÓDULO DERECHO 1 · HEADER DEL HILO
   width: fit-content;
   padding: 1px 6px;
   color: var(--yellow);
-  background: var(--ink);
+  background: var(--index-bg);
+  border: 1px solid var(--index-border);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -706,7 +825,7 @@ MÓDULO DERECHO 1 · HEADER DEL HILO
   gap: 7px;
   padding: 4px 10px;
   color: var(--ink);
-  background: #e5e7eb;
+  background: var(--badge-neutral-bg);
   border: var(--border-sm);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -720,28 +839,33 @@ MÓDULO DERECHO 1 · HEADER DEL HILO
   content: "";
   width: 8px;
   height: 8px;
-  background: var(--ink);
+  background: currentColor;
   border-radius: 50%;
 }
 
 #statusBadge.text-bg-success {
+  color: var(--ink-hard);
   background: var(--lime);
 }
 
 #statusBadge.text-bg-info {
+  color: var(--ink-hard);
   background: var(--cyan);
 }
 
 #statusBadge.text-bg-warning {
+  color: var(--ink-hard);
   background: var(--yellow);
 }
 
 #statusBadge.text-bg-danger {
+  color: var(--ink-hard);
   background: var(--red);
 }
 
 #statusBadge.text-bg-secondary {
-  background: #e5e7eb;
+  color: var(--ink);
+  background: var(--badge-neutral-bg);
 }
 
 /* ==========================================================================
@@ -758,7 +882,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--red);
   border-bottom: var(--border);
   font-family: var(--font-mono);
@@ -775,7 +899,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   width: 22px;
   height: 22px;
   color: var(--yellow);
-  background: var(--ink);
+  background: var(--index-bg);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -792,11 +916,12 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   color: var(--ink);
   background: var(--surface);
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
   font-size: 0.74rem;
 }
 
 .btn-retry:hover {
+  color: var(--ink-hard);
   background: var(--yellow);
 }
 
@@ -810,7 +935,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   padding: 18px 22px;
   overflow-y: auto;
   background-color: var(--surface-alt);
-  background-image: radial-gradient(rgba(17, 17, 17, 0.14) 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--stream-dot) 0.8px, transparent 0.8px);
   background-size: 18px 18px;
 }
 
@@ -825,7 +950,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   color: var(--ink);
   text-align: center;
   background: var(--surface);
-  border: 2px dashed #111111;
+  border: 2px dashed var(--muted);
 }
 
 .messages-empty svg {
@@ -840,9 +965,9 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
 
 .mono-hint {
   padding: 2px 7px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--yellow);
-  border: 1.5px solid #111111;
+  border: 1.5px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
@@ -858,7 +983,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   width: fit-content;
   max-width: min(820px, 88%);
   padding: 14px 18px;
-  background: #f9fafb;
+  background: var(--surface);
   border: var(--border-sm);
   box-shadow: var(--shadow-sm);
   animation: msg-in 0.15s ease-out both;
@@ -878,12 +1003,12 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
 
 .msg-user {
   align-self: flex-end;
-  background: #fef9c3;
+  background: var(--bubble-user);
 }
 
 .msg-assistant {
   align-self: flex-start;
-  background: var(--cyan-soft);
+  background: var(--bubble-assistant);
 }
 
 .msg-head {
@@ -892,25 +1017,24 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 8px;
-  border-bottom: 1.5px solid #111111;
+  border-bottom: 1.5px solid var(--line-subtle);
 }
 
 .msg-role {
   padding: 2px 8px;
+  color: var(--ink-hard);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  border: 1.5px solid #111111;
+  border: 1.5px solid var(--line);
 }
 
 .msg-user .msg-role {
-  color: var(--ink);
   background: var(--lime);
 }
 
 .msg-assistant .msg-role {
-  color: var(--ink);
   background: var(--cyan);
 }
 
@@ -931,14 +1055,15 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
 }
 
 .msg-body strong {
+  color: var(--strong-ink);
   font-weight: 700;
 }
 
 .msg-inline-code {
   padding: 2px 6px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--yellow);
-  border: 1.5px solid #111111;
+  border: 1.5px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.88em;
   font-weight: 700;
@@ -949,9 +1074,9 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   margin: 8px 0 4px;
   padding: 32px 14px 12px;
   overflow-x: auto;
-  background: #111111;
+  background: #13151b;
   border: var(--border-sm);
-  box-shadow: 2px 2px 0 #111111;
+  box-shadow: var(--shadow-xs);
   white-space: pre;
 }
 
@@ -968,10 +1093,10 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   top: 0;
   left: 0;
   padding: 3px 10px;
-  color: var(--ink);
+  color: var(--ink-hard);
   background: var(--yellow);
-  border-right: 2px solid #111111;
-  border-bottom: 2px solid #111111;
+  border-right: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
@@ -1038,8 +1163,8 @@ MÓDULO DERECHO 3 · DOCK DE ENTRADA
 }
 
 .composer textarea:disabled {
-  color: var(--muted);
-  background: #e5e7eb;
+  color: var(--disabled-ink);
+  background: var(--disabled-bg);
   cursor: not-allowed;
 }
 

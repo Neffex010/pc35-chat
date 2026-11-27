@@ -1,6 +1,7 @@
 const WEBHOOK_URL = "https://neffecg.app.n8n.cloud/webhook/pc35-chat";
 const MAX_PREGUNTA_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 35000;
+const THEME_STORAGE_KEY = "pc35-theme";
 
 const TEMAS = {
   1: "IA",
@@ -29,6 +30,7 @@ const el = {
   selectTema: document.getElementById("selectTema"),
   inputTitulo: document.getElementById("inputTitulo"),
   btnCreateConv: document.getElementById("btnCreateConv"),
+  btnTheme: document.getElementById("btnTheme"),
   btnRefresh: document.getElementById("btnRefresh"),
   chatTitle: document.getElementById("chatTitle"),
   chatMeta: document.getElementById("chatMeta"),
@@ -43,6 +45,59 @@ const el = {
   btnSend: document.getElementById("btnSend"),
   btnSendText: document.getElementById("btnSendText")
 };
+
+const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function getStoredTheme() {
+  const saved = localStorage.getItem(THEME_STORAGE_KEY);
+  return saved === "light" || saved === "dark" ? saved : "auto";
+}
+
+function updateThemeButton(mode) {
+  if (!el.btnTheme) return;
+  if (mode === "light") {
+    el.btnTheme.textContent = "CLARO";
+    el.btnTheme.title = "Tema: Claro fijo (clic para cambiar)";
+    el.btnTheme.setAttribute("aria-label", "Tema: Claro fijo");
+  } else if (mode === "dark") {
+    el.btnTheme.textContent = "OSCURO";
+    el.btnTheme.title = "Tema: Oscuro fijo (clic para volver a Auto)";
+    el.btnTheme.setAttribute("aria-label", "Tema: Oscuro fijo");
+  } else {
+    const sysLabel = systemDarkQuery.matches ? "Oscuro" : "Claro";
+    el.btnTheme.textContent = "AUTO";
+    el.btnTheme.title = `Tema: Automático (${sysLabel} según sistema)`;
+    el.btnTheme.setAttribute("aria-label", `Tema: Automático (${sysLabel})`);
+  }
+}
+
+function applyTheme(mode) {
+  if (mode === "light" || mode === "dark") {
+    document.documentElement.dataset.theme = mode;
+    localStorage.setItem(THEME_STORAGE_KEY, mode);
+  } else {
+    delete document.documentElement.dataset.theme;
+    localStorage.removeItem(THEME_STORAGE_KEY);
+    mode = "auto";
+  }
+  updateThemeButton(mode);
+}
+
+function cycleTheme() {
+  const current = getStoredTheme();
+  const sysIsDark = systemDarkQuery.matches;
+  let next = "auto";
+
+  if (current === "auto") {
+    next = sysIsDark ? "light" : "dark";
+  } else if (current === (sysIsDark ? "light" : "dark")) {
+    next = sysIsDark ? "dark" : "light";
+  } else {
+    next = "auto";
+  }
+
+  applyTheme(next);
+}
 
 function generateUUID() {
   if (crypto && typeof crypto.randomUUID === "function") {
@@ -304,7 +359,7 @@ function appendMessageBubble(role, text, timestamp = "") {
 function formatAssistantHtml(raw) {
   const escaped = escapeHtml(String(raw ?? ""));
   return escaped
-    .split("`")
+    .split("```")
     .map((segment, index) => {
       if (index % 2 === 1) return renderCodeBlock(segment);
       return formatInlineMarkup(segment);
@@ -464,4 +519,15 @@ el.btnRefresh.addEventListener("click", () => {
   loadConversations(activeConversationId);
 });
 
+if (el.btnTheme) {
+  el.btnTheme.addEventListener("click", cycleTheme);
+}
+
+systemDarkQuery.addEventListener("change", () => {
+  if (getStoredTheme() === "auto") {
+    updateThemeButton("auto");
+  }
+});
+
+applyTheme(getStoredTheme());
 loadConversations();
