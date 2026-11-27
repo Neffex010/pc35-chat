@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <title>Asistente TIC // PC 3.5</title>
   <script>
     (function () {
@@ -22,7 +23,27 @@
 </head>
 
 <body>
-  <main class="bento-app">
+  <nav class="topbar" aria-label="Navegación principal">
+    <a class="topbar-brand" href="#main">
+      <span class="topbar-mark" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="square">
+          <path d="M4 4h16v16H4z" />
+          <path d="M4 12h16" />
+          <path d="M12 4v16" />
+        </svg>
+      </span>
+      <span class="topbar-title">ASISTENTE TIC <span class="topbar-slash">//</span> PC 3.5</span>
+    </a>
+    <div class="topbar-links">
+      <a class="topbar-link topbar-link--section" href="#formNewConv">NUEVO HILO</a>
+      <a class="topbar-link topbar-link--section" href="#convList">ARCHIVO</a>
+      <a class="topbar-link" href="https://github.com/Neffex010/pc35-chat" target="_blank"
+        rel="noopener">REPOSITORIO ↗</a>
+    </div>
+  </nav>
+
+  <main class="bento-app" id="main">
 
     <!-- ============ COLUMNA IZQUIERDA ============ -->
     <section class="bento-col">
@@ -191,6 +212,19 @@
 
     </section>
   </main>
+
+  <footer class="site-footer">
+    <p class="footer-line">
+      <span class="footer-strong">Luis Enrique</span>
+      <span class="footer-sep" aria-hidden="true">/</span>
+      <span>Práctica 3.5 — Plataforma Conversacional</span>
+      <span class="footer-sep" aria-hidden="true">/</span>
+      <span>Inteligencia Artificial</span>
+      <span class="footer-sep" aria-hidden="true">/</span>
+      <a class="footer-link" href="https://github.com/Neffex010/pc35-chat" target="_blank"
+        rel="noopener">github.com/Neffex010/pc35-chat</a>
+    </p>
+  </footer>
 
   <script src="app.js" defer></script>
 </body>

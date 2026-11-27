@@ -117,6 +117,8 @@ body {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   overflow: hidden;
   font-family: var(--font-ui);
@@ -171,16 +173,169 @@ button {
 }
 
 /* ==========================================================================
+SHELL · NAVBAR · FOOTER
+========================================================================= */
+.topbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px calc(var(--gap) - 5px) 0 var(--gap);
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.topbar-brand:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.topbar-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--ink-hard);
+  background: var(--yellow);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+}
+
+.topbar-title {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.topbar-slash {
+  color: var(--slash-ink);
+}
+
+.topbar-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar-link {
+  padding: 4px 9px;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.topbar-link:hover {
+  color: var(--ink-hard);
+  background: var(--cyan);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.topbar-link:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.topbar-link:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.site-footer {
+  flex: none;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 calc(var(--gap) - 5px) calc(var(--gap) - 5px) var(--gap);
+}
+
+.footer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 8px;
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.footer-strong {
+  color: var(--strong-ink);
+  font-weight: 700;
+}
+
+.footer-sep {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.footer-link {
+  padding: 1px 6px;
+  color: var(--ink-hard);
+  background: var(--yellow);
+  border: 1.5px solid var(--line);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  transition: background-color 0.12s ease;
+}
+
+.footer-link:hover {
+  background: var(--cyan);
+}
+
+.footer-link:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
 LAYOUT BENTO
 ========================================================================== */
 .bento-app {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: 340px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: calc(var(--gap) - 5px);
+  width: 100%;
   max-width: 1440px;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 0;
   margin: 0 auto;
   padding: var(--gap) calc(var(--gap) - 5px) calc(var(--gap) - 5px) var(--gap);
 }
@@ -1196,11 +1351,28 @@ RESPONSIVE
     overflow: auto;
   }
 
+  .topbar {
+    padding: 10px 12px 0;
+  }
+
+  .site-footer {
+    padding: 0 12px 12px;
+  }
+
+  .footer-line {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .footer-sep {
+    display: none;
+  }
+
   .bento-app {
+    flex: none;
     grid-template-columns: minmax(0, 1fr);
     height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
+    min-height: 0;
     padding: 12px;
     gap: 12px;
   }
@@ -1266,6 +1438,12 @@ RESPONSIVE
   .btn-send {
     padding: 0 14px;
     font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-link--section {
+    display: none;
   }
 }
 
