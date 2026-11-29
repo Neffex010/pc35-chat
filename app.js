@@ -23,9 +23,11 @@ let conversations = [];
 let activeConversationId = null;
 let pendingRetryPayload = null;
 let isSending = false;
+let selectionSeq = 0;
 
 const el = {
   convList: document.getElementById("convList"),
+  searchConv: document.getElementById("searchConv"),
   formNewConv: document.getElementById("formNewConv"),
   selectTema: document.getElementById("selectTema"),
   inputTitulo: document.getElementById("inputTitulo"),
@@ -34,6 +36,7 @@ const el = {
   btnRefresh: document.getElementById("btnRefresh"),
   chatTitle: document.getElementById("chatTitle"),
   chatMeta: document.getElementById("chatMeta"),
+  btnCopyConvId: document.getElementById("btnCopyConvId"),
   selectIntegracion: document.getElementById("selectIntegracion"),
   statusBadge: document.getElementById("statusBadge"),
   alertBox: document.getElementById("alertBox"),
@@ -42,6 +45,7 @@ const el = {
   messagesContainer: document.getElementById("messagesContainer"),
   formMessage: document.getElementById("formMessage"),
   inputPregunta: document.getElementById("inputPregunta"),
+  charCount: document.getElementById("charCount"),
   btnSend: document.getElementById("btnSend"),
   btnSendText: document.getElementById("btnSendText")
 };
@@ -49,8 +53,12 @@ const el = {
 const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 function getStoredTheme() {
-  const saved = localStorage.getItem(THEME_STORAGE_KEY);
-  return saved === "light" || saved === "dark" ? saved : "auto";
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" || saved === "dark" ? saved : "auto";
+  } catch (_) {
+    return "auto";
+  }
 }
 
 function updateThemeButton(mode) {
@@ -74,10 +82,10 @@ function updateThemeButton(mode) {
 function applyTheme(mode) {
   if (mode === "light" || mode === "dark") {
     document.documentElement.dataset.theme = mode;
-    localStorage.setItem(THEME_STORAGE_KEY, mode);
+    try { localStorage.setItem(THEME_STORAGE_KEY, mode); } catch (_) {}
   } else {
     delete document.documentElement.dataset.theme;
-    localStorage.removeItem(THEME_STORAGE_KEY);
+    try { localStorage.removeItem(THEME_STORAGE_KEY); } catch (_) {}
     mode = "auto";
   }
   updateThemeButton(mode);
@@ -148,6 +156,18 @@ function clearError() {
   pendingRetryPayload = null;
 }
 
+function updateComposerUI() {
+  const len = el.inputPregunta.value.length;
+  if (el.charCount) {
+    el.charCount.textContent = `${len} / ${MAX_PREGUNTA_LENGTH}`;
+    el.charCount.classList.toggle("is-near-limit", len >= MAX_PREGUNTA_LENGTH - 300);
+  }
+  el.inputPregunta.style.height = "auto";
+  if (el.inputPregunta.value) {
+    el.inputPregunta.style.height = `${Math.min(el.inputPregunta.scrollHeight, 140)}px`;
+  }
+}
+
 async function callWebhook(payload, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -212,9 +232,13 @@ function extractArray(data, candidateKeys) {
 }
 
 async function loadConversations(selectId = null) {
+  if (isSending) return;
+  const seq = ++selectionSeq;
+  if (el.btnRefresh) el.btnRefresh.disabled = true;
   setStatus("Cargando...", "info");
   try {
     const data = await callWebhook({ accion: "listar_conversaciones" });
+    if (seq !== selectionSeq) return;
     conversations = extractArray(data, ["conversaciones", "conversations", "items", "data"]);
     renderConversations();
     if (selectId) {
@@ -225,8 +249,11 @@ async function loadConversations(selectId = null) {
       setStatus("Listo", "success");
     }
   } catch (err) {
+    if (seq !== selectionSeq) return;
     setStatus("Error", "danger");
     showError(`No se pudieron cargar las conversaciones: ${err.message}`);
+  } finally {
+    if (el.btnRefresh) el.btnRefresh.disabled = false;
   }
 }
 
@@ -243,12 +270,24 @@ function getTemaTag(conv) {
 }
 
 function renderConversations() {
-  if (!conversations.length) {
-    el.convList.innerHTML = `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
+  const query = el.searchConv ? el.searchConv.value.trim().toLowerCase() : "";
+  const visible = conversations.filter((conv) => {
+    if (!query) return true;
+    const titulo = String(conv.titulo || "").toLowerCase();
+    const tema = String(conv.tema || TEMAS[conv.tema_id] || "").toLowerCase();
+    const id = String(conv.id || "").toLowerCase();
+    return titulo.includes(query) || tema.includes(query) || id.includes(query);
+  });
+
+  if (!visible.length) {
+    el.convList.innerHTML = query
+      ? `<div class="list-empty">SIN_COINCIDENCIAS<br>Prueba otro término de búsqueda.</div>`
+      : `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
     return;
   }
+
   el.convList.innerHTML = "";
-  conversations.forEach((conv) => {
+  visible.forEach((conv) => {
     const isActive = conv.id === activeConversationId;
     const temaNombre = conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id || "-"}`;
     const div = document.createElement("div");
@@ -276,15 +315,20 @@ function renderConversations() {
 }
 
 async function selectConversation(conversationId) {
+  if (isSending) return;
+  const seq = ++selectionSeq;
   activeConversationId = conversationId;
   clearError();
   renderConversations();
+
   const conv = conversations.find((c) => c.id === conversationId);
   const temaNombre = conv ? (conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id}`) : "";
   el.chatTitle.textContent = conv ? conv.titulo : "Conversación";
   el.chatMeta.textContent = `${temaNombre ? temaNombre + " · " : ""}ID: ${conversationId}`;
-  el.inputPregunta.disabled = false;
-  el.btnSend.disabled = false;
+  if (el.btnCopyConvId) el.btnCopyConvId.classList.remove("d-none");
+
+  el.inputPregunta.disabled = true;
+  el.btnSend.disabled = true;
   setStatus("Cargando historial...", "info");
   el.messagesContainer.innerHTML = `<div class="messages-empty"><span class="mono-hint">SYS // LOADING_HISTORY</span></div>`;
   try {
@@ -292,10 +336,14 @@ async function selectConversation(conversationId) {
       accion: "obtener_mensajes",
       conversation_id: conversationId
     });
+    if (seq !== selectionSeq) return;
     const mensajes = extractArray(data, ["mensajes", "messages", "items", "data"]);
     renderMessages(mensajes);
+    el.inputPregunta.disabled = false;
+    el.btnSend.disabled = false;
     setStatus("Conectado", "success");
   } catch (err) {
+    if (seq !== selectionSeq) return;
     setStatus("Error", "danger");
     el.messagesContainer.innerHTML = "";
     showError(`Error al obtener mensajes: ${err.message}`);
@@ -325,8 +373,11 @@ function appendMessageBubble(role, text, timestamp = "") {
   const placeholder = el.messagesContainer.querySelector(".messages-empty, .m-auto");
   if (placeholder) placeholder.remove();
   const isUser = role === "user";
+  const rawStr = String(text ?? "");
+
   const bubble = document.createElement("article");
   bubble.className = `msg-bubble ${isUser ? "msg-user" : "msg-assistant"}`;
+  if (!isUser) bubble.dataset.rawText = rawStr;
 
   const head = document.createElement("div");
   head.className = "msg-head";
@@ -334,23 +385,55 @@ function appendMessageBubble(role, text, timestamp = "") {
   roleEl.className = "msg-role";
   roleEl.textContent = isUser ? "[USER]" : "[ASSISTANT_AI]";
   head.appendChild(roleEl);
+
+  const rightGroup = document.createElement("div");
+  rightGroup.className = "msg-head-right";
+
   if (timestamp) {
     const timeEl = document.createElement("span");
     timeEl.className = "msg-time";
     timeEl.textContent = formatLocalTime(timestamp);
-    head.appendChild(timeEl);
+    rightGroup.appendChild(timeEl);
   }
+
+  if (!isUser) {
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn-copy-msg";
+    copyBtn.textContent = "COPIAR";
+    copyBtn.title = "Copiar respuesta completa";
+    rightGroup.appendChild(copyBtn);
+  }
+
+  head.appendChild(rightGroup);
 
   const body = document.createElement("div");
   body.className = "msg-body";
   if (isUser) {
-    body.textContent = String(text ?? "");
+    body.textContent = rawStr;
   } else {
-    body.innerHTML = formatAssistantHtml(String(text ?? ""));
+    body.innerHTML = formatAssistantHtml(rawStr);
   }
 
   bubble.appendChild(head);
   bubble.appendChild(body);
+  el.messagesContainer.appendChild(bubble);
+  scrollToBottom();
+  return bubble;
+}
+
+function appendTypingBubble() {
+  const bubble = document.createElement("article");
+  bubble.className = "msg-bubble msg-assistant";
+  bubble.innerHTML = `
+    <div class="msg-head">
+      <span class="msg-role">[ASSISTANT_AI]</span>
+      <span class="msg-time">GENERANDO...</span>
+    </div>
+    <div class="msg-typing" aria-live="polite">
+      <span></span><span></span><span></span> PROCESANDO RESPUESTA EN N8N + OPENAI
+    </div>
+  `;
   el.messagesContainer.appendChild(bubble);
   scrollToBottom();
   return bubble;
@@ -392,7 +475,7 @@ function renderCodeBlock(segment) {
     lang = clean.trim();
     code = "";
   }
-  return `<pre class="msg-code"><span class="msg-code-lang">${lang}</span><code>${code}</code></pre>`;
+  return `<pre class="msg-code"><span class="msg-code-lang">${lang}</span><button type="button" class="btn-copy-code">COPIAR</button><code>${code}</code></pre>`;
 }
 
 function scrollToBottom() {
@@ -433,8 +516,10 @@ async function handleSendMessage(payloadOverride = null) {
   let userBubble = null;
   if (!isRetry) {
     el.inputPregunta.value = "";
+    updateComposerUI();
     userBubble = appendMessageBubble("user", pregunta, "Enviando...");
   }
+  const typingBubble = appendTypingBubble();
 
   try {
     let data = null;
@@ -444,6 +529,7 @@ async function handleSendMessage(payloadOverride = null) {
     if (!data) {
       data = await callWebhook(payload);
     }
+    typingBubble.remove();
     const respuesta = data.respuesta || "(Sin contenido de respuesta)";
     const timeStampFinal = data.creada_en || new Date().toISOString();
     if (userBubble) {
@@ -454,6 +540,7 @@ async function handleSendMessage(payloadOverride = null) {
     setStatus("Conectado", "success");
   } catch (err) {
     const recovered = await checkRequestStatus(payload.conversation_id, payload.request_id);
+    typingBubble.remove();
     if (recovered) {
       const timeStampFinal = recovered.creada_en || new Date().toISOString();
       if (userBubble) {
@@ -490,6 +577,7 @@ el.formNewConv.addEventListener("submit", async (e) => {
       titulo
     });
     el.inputTitulo.value = "";
+    if (el.searchConv) el.searchConv.value = "";
     await loadConversations(data.id);
   } catch (err) {
     setStatus("Error", "danger");
@@ -504,10 +592,53 @@ el.formMessage.addEventListener("submit", (e) => {
   handleSendMessage();
 });
 
+el.inputPregunta.addEventListener("input", updateComposerUI);
+
 el.inputPregunta.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     handleSendMessage();
+  }
+});
+
+if (el.searchConv) {
+  el.searchConv.addEventListener("input", renderConversations);
+}
+
+if (el.btnCopyConvId) {
+  el.btnCopyConvId.addEventListener("click", async () => {
+    if (!activeConversationId) return;
+    try {
+      await navigator.clipboard.writeText(activeConversationId);
+      const original = el.btnCopyConvId.textContent;
+      el.btnCopyConvId.textContent = "✓ COPIADO";
+      setTimeout(() => { el.btnCopyConvId.textContent = original; }, 1400);
+    } catch (_) {}
+  });
+}
+
+el.messagesContainer.addEventListener("click", async (e) => {
+  const codeBtn = e.target.closest(".btn-copy-code");
+  if (codeBtn) {
+    const codeEl = codeBtn.parentElement.querySelector("code");
+    if (!codeEl) return;
+    try {
+      await navigator.clipboard.writeText(codeEl.textContent);
+      codeBtn.textContent = "✓ COPIADO";
+      setTimeout(() => { codeBtn.textContent = "COPIAR"; }, 1400);
+    } catch (_) {}
+    return;
+  }
+
+  const msgBtn = e.target.closest(".btn-copy-msg");
+  if (msgBtn) {
+    const bubble = msgBtn.closest(".msg-bubble");
+    if (!bubble || !bubble.dataset.rawText) return;
+    try {
+      await navigator.clipboard.writeText(bubble.dataset.rawText);
+      msgBtn.textContent = "✓ COPIADO";
+      setTimeout(() => { msgBtn.textContent = "COPIAR"; }, 1400);
+    } catch (_) {}
   }
 });
 
@@ -517,6 +648,14 @@ el.btnRetry.addEventListener("click", () => {
 
 el.btnRefresh.addEventListener("click", () => {
   loadConversations(activeConversationId);
+});
+
+document.querySelector('a[href="#formNewConv"]')?.addEventListener("click", () => {
+  setTimeout(() => el.inputTitulo?.focus(), 50);
+});
+
+document.querySelector('a[href="#convList"]')?.addEventListener("click", () => {
+  setTimeout(() => el.searchConv?.focus(), 50);
 });
 
 if (el.btnTheme) {
@@ -530,4 +669,5 @@ systemDarkQuery.addEventListener("change", () => {
 });
 
 applyTheme(getStoredTheme());
+updateComposerUI();
 loadConversations();

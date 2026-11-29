@@ -8,10 +8,12 @@
   <title>Asistente TIC // PC 3.5</title>
   <script>
     (function () {
-      var saved = localStorage.getItem("pc35-theme");
-      if (saved === "light" || saved === "dark") {
-        document.documentElement.dataset.theme = saved;
-      }
+      try {
+        var saved = localStorage.getItem("pc35-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) { }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,8 +40,10 @@
     <div class="topbar-links">
       <a class="topbar-link topbar-link--section" href="#formNewConv">NUEVO HILO</a>
       <a class="topbar-link topbar-link--section" href="#convList">ARCHIVO</a>
-      <a class="topbar-link" href="https://github.com/Neffex010/pc35-chat" target="_blank"
-        rel="noopener">REPOSITORIO ↗</a>
+      <a class="topbar-link" href="https://neffex010.github.io/pc35-monitor/" target="_blank" rel="noopener">MONITOR
+        ↗</a>
+      <a class="topbar-link" href="https://github.com/Neffex010/pc35-chat" target="_blank" rel="noopener">REPOSITORIO
+        ↗</a>
     </div>
   </nav>
 
@@ -143,6 +147,9 @@
           <h2 class="panel-title">ARCHIVO</h2>
           <span class="panel-code">#CONVERSATIONS</span>
         </div>
+        <div class="archive-search">
+          <input id="searchConv" type="search" placeholder="Filtrar hilos..." aria-label="Filtrar conversaciones" />
+        </div>
         <div id="convList" class="conv-list" role="list" aria-label="Conversaciones">
           <div class="list-empty">CARGANDO CONVERSACIONES…</div>
         </div>
@@ -161,6 +168,9 @@
           <p id="chatMeta">Sin hilo activo</p>
         </div>
         <div class="header-controls">
+          <button id="btnCopyConvId" type="button" class="btn-brutal btn-copy-id d-none" title="Copiar UUID completo">
+            COPIAR ID
+          </button>
           <div class="select-wrap select-wrap--mini">
             <select id="selectIntegracion" aria-label="Integración">
               <option value="http">OPENAI // HTTP</option>
@@ -195,7 +205,10 @@
           <div class="composer-field">
             <div class="composer-top">
               <label for="inputPregunta" class="composer-label">PROMPT</label>
-              <span class="composer-hint">MÁX 4000 CARACTERES · ENTER ENVÍA · SHIFT+ENTER SALTO</span>
+              <div class="composer-hint-group">
+                <span class="composer-hint">ENTER ENVÍA · SHIFT+ENTER SALTO</span>
+                <span id="charCount" class="char-count">0 / 4000</span>
+              </div>
             </div>
             <textarea id="inputPregunta" rows="2" maxlength="4000" placeholder="Escribe tu pregunta…"
               disabled></textarea>

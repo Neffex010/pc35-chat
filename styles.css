@@ -174,7 +174,7 @@ button {
 
 /* ==========================================================================
 SHELL · NAVBAR · FOOTER
-========================================================================= */
+========================================================================== */
 .topbar {
   display: flex;
   flex: none;
@@ -616,7 +616,8 @@ BOTONES BRUTALISTAS
   background: var(--yellow);
 }
 
-.btn-theme {
+.btn-theme,
+.btn-copy-id {
   height: 32px;
   padding: 0 9px;
   color: var(--ink);
@@ -628,7 +629,8 @@ BOTONES BRUTALISTAS
   letter-spacing: 0.06em;
 }
 
-.btn-theme:hover:not(:disabled) {
+.btn-theme:hover:not(:disabled),
+.btn-copy-id:hover:not(:disabled) {
   color: var(--ink-hard);
   background: var(--cyan);
 }
@@ -709,6 +711,7 @@ PANELES Y FORMULARIOS
 
 .field input,
 .field select,
+.archive-search input,
 .composer textarea {
   width: 100%;
   padding: 6px 9px;
@@ -722,12 +725,14 @@ PANELES Y FORMULARIOS
 }
 
 .field input::placeholder,
+.archive-search input::placeholder,
 .composer textarea::placeholder {
   color: var(--muted);
 }
 
 .field input:focus,
 .field select:focus,
+.archive-search input:focus,
 .composer textarea:focus,
 .select-wrap--mini select:focus {
   outline: none;
@@ -786,8 +791,20 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
 ========================================================================== */
 .archive-card {
   flex: 1 1 0%;
-  min-height: 200px;
+  min-height: 220px;
   overflow: hidden;
+}
+
+.archive-search {
+  flex: none;
+  padding: 8px 10px 0;
+  background: var(--surface-alt);
+}
+
+.archive-search input {
+  padding: 5px 8px;
+  font-size: 0.74rem;
+  background: var(--surface);
 }
 
 .conv-list {
@@ -933,7 +950,7 @@ MÓDULO DERECHO 1 · HEADER DEL HILO
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .chat-kicker {
@@ -1175,6 +1192,12 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   border-bottom: 1.5px solid var(--line-subtle);
 }
 
+.msg-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .msg-role {
   padding: 2px 8px;
   color: var(--ink-hard);
@@ -1201,6 +1224,23 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   white-space: nowrap;
 }
 
+.btn-copy-msg {
+  padding: 1px 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.btn-copy-msg:hover {
+  color: var(--ink-hard);
+  background: var(--yellow);
+}
+
 .msg-body {
   color: var(--ink);
   font-size: 1rem;
@@ -1212,6 +1252,32 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
 .msg-body strong {
   color: var(--strong-ink);
   font-weight: 700;
+}
+
+.msg-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.msg-typing span {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+  animation: pulse-dot 1s infinite;
+}
+
+.msg-typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.msg-typing span:nth-child(3) {
+  animation-delay: 0.4s;
 }
 
 .msg-inline-code {
@@ -1227,7 +1293,7 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
 .msg-code {
   position: relative;
   margin: 8px 0 4px;
-  padding: 32px 14px 12px;
+  padding: 34px 14px 12px;
   overflow-x: auto;
   background: #13151b;
   border: var(--border-sm);
@@ -1257,6 +1323,27 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.btn-copy-code {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 9px;
+  color: var(--ink-hard);
+  background: var(--cyan);
+  border: none;
+  border-left: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.btn-copy-code:hover {
+  background: var(--lime);
 }
 
 /* ==========================================================================
@@ -1299,6 +1386,13 @@ MÓDULO DERECHO 3 · DOCK DE ENTRADA
   letter-spacing: 0.1em;
 }
 
+.composer-hint-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .composer-hint {
   overflow: hidden;
   color: var(--muted);
@@ -1309,12 +1403,29 @@ MÓDULO DERECHO 3 · DOCK DE ENTRADA
   white-space: nowrap;
 }
 
+.char-count {
+  flex: none;
+  padding: 1px 6px;
+  color: var(--ink);
+  background: var(--tag-bg);
+  border: 1.5px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.char-count.is-near-limit {
+  color: var(--ink-hard);
+  background: var(--orange);
+}
+
 .composer textarea {
   min-height: 44px;
   max-height: 140px;
   padding: 9px 12px;
   line-height: 1.5;
   resize: none;
+  overflow-y: auto;
 }
 
 .composer textarea:disabled {
@@ -1442,16 +1553,14 @@ RESPONSIVE
 }
 
 @media (max-width: 560px) {
-  .topbar-link--section {
+
+  .topbar-link--section,
+  .composer-hint {
     display: none;
   }
 }
 
 @media (max-width: 380px) {
-  .composer-hint {
-    display: none;
-  }
-
   .btn-send span {
     display: none;
   }
