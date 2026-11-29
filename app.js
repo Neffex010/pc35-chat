@@ -2,6 +2,7 @@ const WEBHOOK_URL = "https://neffecg.app.n8n.cloud/webhook/pc35-chat";
 const MAX_PREGUNTA_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 35000;
 const THEME_STORAGE_KEY = "pc35-theme";
+const HIDDEN_STORAGE_KEY = "pc35-hidden-conversations";
 
 const TEMAS = {
   1: "IA",
@@ -28,6 +29,7 @@ let selectionSeq = 0;
 const el = {
   convList: document.getElementById("convList"),
   searchConv: document.getElementById("searchConv"),
+  btnRestoreHidden: document.getElementById("btnRestoreHidden"),
   formNewConv: document.getElementById("formNewConv"),
   selectTema: document.getElementById("selectTema"),
   inputTitulo: document.getElementById("inputTitulo"),
@@ -51,6 +53,76 @@ const el = {
 };
 
 const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function getHiddenConversations() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HIDDEN_STORAGE_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function saveHiddenConversations(hiddenSet) {
+  try {
+    if (hiddenSet.size === 0) {
+      localStorage.removeItem(HIDDEN_STORAGE_KEY);
+    } else {
+      localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify([...hiddenSet]));
+    }
+  } catch (_) {}
+}
+
+function updateRestoreHiddenButton(hiddenCount) {
+  if (!el.btnRestoreHidden) return;
+  if (hiddenCount > 0) {
+    el.btnRestoreHidden.textContent = `MOSTRAR OCULTOS (${hiddenCount})`;
+    el.btnRestoreHidden.classList.remove("d-none");
+  } else {
+    el.btnRestoreHidden.classList.add("d-none");
+  }
+}
+
+function resetActiveConversationView() {
+  activeConversationId = null;
+  el.chatTitle.textContent = "Selecciona o crea una conversación";
+  el.chatMeta.textContent = "Sin hilo activo";
+  if (el.btnCopyConvId) el.btnCopyConvId.classList.add("d-none");
+  el.inputPregunta.value = "";
+  el.inputPregunta.disabled = true;
+  el.btnSend.disabled = true;
+  updateComposerUI();
+  el.messagesContainer.innerHTML = `
+    <div class="messages-empty">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="square">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+      <p>Elige una conversación de la izquierda o crea una nueva para comenzar.</p>
+      <span class="mono-hint">SYS // AWAITING_INPUT</span>
+    </div>`;
+}
+
+function hideConversation(conversationId) {
+  if (isSending) return;
+  const hidden = getHiddenConversations();
+  hidden.add(String(conversationId));
+  saveHiddenConversations(hidden);
+
+  if (String(activeConversationId) === String(conversationId)) {
+    selectionSeq++;
+    clearError();
+    resetActiveConversationView();
+    setStatus("Listo", "success");
+  }
+
+  renderConversations();
+}
+
+function restoreHiddenConversations() {
+  saveHiddenConversations(new Set());
+  renderConversations();
+}
 
 function getStoredTheme() {
   try {
@@ -231,7 +303,21 @@ function extractArray(data, candidateKeys) {
   return [];
 }
 
-async function loadConversations(selectId = null) {
+function extractCreatedConversationId(data) {
+  const obj = Array.isArray(data) ? (data[0] || {}) : (data || {});
+  return (
+    obj.id ||
+    obj.conversation_id ||
+    obj.conversacion_id ||
+    obj.conversation?.id ||
+    obj.conversacion?.id ||
+    obj.data?.id ||
+    obj.data?.conversation_id ||
+    null
+  );
+}
+
+async function loadConversations(selectId = null, options = {}) {
   if (isSending) return;
   const seq = ++selectionSeq;
   if (el.btnRefresh) el.btnRefresh.disabled = true;
@@ -240,11 +326,36 @@ async function loadConversations(selectId = null) {
     const data = await callWebhook({ accion: "listar_conversaciones" });
     if (seq !== selectionSeq) return;
     conversations = extractArray(data, ["conversaciones", "conversations", "items", "data"]);
+
+    let targetId = selectId;
+    if (!targetId && options.titulo) {
+      const matched = conversations.find(
+        (c) =>
+          String(c.titulo || "").trim() === options.titulo &&
+          Number(c.tema_id) === Number(options.tema_id)
+      );
+      targetId = matched ? matched.id : (conversations[0]?.id || null);
+    }
+
+    if (targetId && !conversations.some((c) => String(c.id) === String(targetId)) && options.titulo) {
+      conversations.unshift({
+        id: targetId,
+        tema_id: options.tema_id,
+        tema: TEMAS[options.tema_id] || `Tema ${options.tema_id}`,
+        titulo: options.titulo,
+        estado: "activa"
+      });
+    }
+
     renderConversations();
-    if (selectId) {
-      await selectConversation(selectId);
-    } else if (!activeConversationId && conversations.length > 0) {
-      await selectConversation(conversations[0].id);
+
+    const hiddenIds = getHiddenConversations();
+    const firstVisible = conversations.find((c) => !hiddenIds.has(String(c.id)));
+
+    if (targetId) {
+      await selectConversation(targetId, Boolean(options.autoFocus));
+    } else if (!activeConversationId && firstVisible) {
+      await selectConversation(firstVisible.id, false);
     } else {
       setStatus("Listo", "success");
     }
@@ -271,7 +382,12 @@ function getTemaTag(conv) {
 
 function renderConversations() {
   const query = el.searchConv ? el.searchConv.value.trim().toLowerCase() : "";
+  const hiddenIds = getHiddenConversations();
+  const hiddenPresentCount = conversations.filter((c) => hiddenIds.has(String(c.id))).length;
+  updateRestoreHiddenButton(hiddenPresentCount);
+
   const visible = conversations.filter((conv) => {
+    if (hiddenIds.has(String(conv.id))) return false;
     if (!query) return true;
     const titulo = String(conv.titulo || "").toLowerCase();
     const tema = String(conv.tema || TEMAS[conv.tema_id] || "").toLowerCase();
@@ -282,13 +398,15 @@ function renderConversations() {
   if (!visible.length) {
     el.convList.innerHTML = query
       ? `<div class="list-empty">SIN_COINCIDENCIAS<br>Prueba otro término de búsqueda.</div>`
-      : `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
+      : hiddenPresentCount > 0
+        ? `<div class="list-empty">HILOS_OCULTOS (${hiddenPresentCount})<br>Usa "MOSTRAR OCULTOS" arriba o crea un hilo nuevo.</div>`
+        : `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
     return;
   }
 
   el.convList.innerHTML = "";
   visible.forEach((conv) => {
-    const isActive = conv.id === activeConversationId;
+    const isActive = String(conv.id) === String(activeConversationId);
     const temaNombre = conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id || "-"}`;
     const div = document.createElement("div");
     div.className = `conv-item${isActive ? " active" : ""}`;
@@ -298,30 +416,45 @@ function renderConversations() {
     div.innerHTML = `
       <div class="conv-top">
         <span class="conv-tag">${escapeHtml(getTemaTag(conv))}</span>
-        <span class="conv-state">${escapeHtml(conv.estado || "activa")}</span>
+        <div class="conv-top-right">
+          <span class="conv-state">${escapeHtml(conv.estado || "activa")}</span>
+          <button type="button" class="btn-hide-conv" title="Ocultar conversación de esta lista" aria-label="Ocultar conversación">OCULTAR</button>
+        </div>
       </div>
       <div class="conv-title">${escapeHtml(conv.titulo || "Sin título")}</div>
     `;
     div.querySelector(".conv-tag").title = temaNombre;
-    div.addEventListener("click", () => selectConversation(conv.id));
+
+    const hideBtn = div.querySelector(".btn-hide-conv");
+    hideBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideConversation(conv.id);
+    });
+    hideBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.stopPropagation();
+      }
+    });
+
+    div.addEventListener("click", () => selectConversation(conv.id, true));
     div.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        selectConversation(conv.id);
+        selectConversation(conv.id, true);
       }
     });
     el.convList.appendChild(div);
   });
 }
 
-async function selectConversation(conversationId) {
+async function selectConversation(conversationId, autoFocus = false) {
   if (isSending) return;
   const seq = ++selectionSeq;
   activeConversationId = conversationId;
   clearError();
   renderConversations();
 
-  const conv = conversations.find((c) => c.id === conversationId);
+  const conv = conversations.find((c) => String(c.id) === String(conversationId));
   const temaNombre = conv ? (conv.tema || TEMAS[conv.tema_id] || `Tema ${conv.tema_id}`) : "";
   el.chatTitle.textContent = conv ? conv.titulo : "Conversación";
   el.chatMeta.textContent = `${temaNombre ? temaNombre + " · " : ""}ID: ${conversationId}`;
@@ -342,6 +475,12 @@ async function selectConversation(conversationId) {
     el.inputPregunta.disabled = false;
     el.btnSend.disabled = false;
     setStatus("Conectado", "success");
+    if (autoFocus) {
+      if (window.innerWidth <= 768) {
+        document.querySelector(".chat-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      el.inputPregunta.focus();
+    }
   } catch (err) {
     if (seq !== selectionSeq) return;
     setStatus("Error", "danger");
@@ -578,7 +717,8 @@ el.formNewConv.addEventListener("submit", async (e) => {
     });
     el.inputTitulo.value = "";
     if (el.searchConv) el.searchConv.value = "";
-    await loadConversations(data.id);
+    const createdId = extractCreatedConversationId(data);
+    await loadConversations(createdId, { titulo, tema_id, autoFocus: true });
   } catch (err) {
     setStatus("Error", "danger");
     showError(`No se pudo crear la conversación: ${err.message}`);
@@ -603,6 +743,10 @@ el.inputPregunta.addEventListener("keydown", (e) => {
 
 if (el.searchConv) {
   el.searchConv.addEventListener("input", renderConversations);
+}
+
+if (el.btnRestoreHidden) {
+  el.btnRestoreHidden.addEventListener("click", restoreHiddenConversations);
 }
 
 if (el.btnCopyConvId) {

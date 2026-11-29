@@ -796,7 +796,10 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
 }
 
 .archive-search {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 6px;
   padding: 8px 10px 0;
   background: var(--surface-alt);
 }
@@ -805,6 +808,23 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   padding: 5px 8px;
   font-size: 0.74rem;
   background: var(--surface);
+}
+
+.btn-restore-hidden {
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+}
+
+.btn-restore-hidden:hover:not(:disabled) {
+  color: var(--ink-hard);
+  background: var(--yellow);
 }
 
 .conv-list {
@@ -864,6 +884,13 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   gap: 8px;
 }
 
+.conv-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .conv-tag {
   display: inline-flex;
   flex: none;
@@ -897,6 +924,24 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
 
 .conv-item.active .conv-state {
   color: var(--ink-hard);
+}
+
+.btn-hide-conv {
+  flex: none;
+  padding: 1px 5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.btn-hide-conv:hover {
+  color: var(--ink-hard);
+  background: var(--red);
 }
 
 .conv-title {
