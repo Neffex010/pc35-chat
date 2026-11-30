@@ -810,23 +810,6 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   background: var(--surface);
 }
 
-.btn-restore-hidden {
-  width: 100%;
-  padding: 4px 8px;
-  color: var(--ink);
-  background: var(--surface);
-  border: var(--border-sm);
-  box-shadow: var(--shadow-xs);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-}
-
-.btn-restore-hidden:hover:not(:disabled) {
-  color: var(--ink-hard);
-  background: var(--yellow);
-}
-
 .conv-list {
   display: flex;
   flex: 1 1 0%;
@@ -926,7 +909,7 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   color: var(--ink-hard);
 }
 
-.btn-hide-conv {
+.btn-delete-conv {
   flex: none;
   padding: 1px 5px;
   color: var(--ink);
@@ -937,11 +920,19 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.btn-hide-conv:hover {
+.btn-delete-conv:hover:not(:disabled) {
   color: var(--ink-hard);
   background: var(--red);
+}
+
+.btn-delete-conv:disabled {
+  color: var(--disabled-ink);
+  background: var(--disabled-bg);
+  border-color: var(--disabled-border);
+  cursor: wait;
 }
 
 .conv-title {

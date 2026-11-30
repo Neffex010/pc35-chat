@@ -2,7 +2,6 @@ const WEBHOOK_URL = "https://neffecg.app.n8n.cloud/webhook/pc35-chat";
 const MAX_PREGUNTA_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 35000;
 const THEME_STORAGE_KEY = "pc35-theme";
-const HIDDEN_STORAGE_KEY = "pc35-hidden-conversations";
 
 const TEMAS = {
   1: "IA",
@@ -29,7 +28,6 @@ let selectionSeq = 0;
 const el = {
   convList: document.getElementById("convList"),
   searchConv: document.getElementById("searchConv"),
-  btnRestoreHidden: document.getElementById("btnRestoreHidden"),
   formNewConv: document.getElementById("formNewConv"),
   selectTema: document.getElementById("selectTema"),
   inputTitulo: document.getElementById("inputTitulo"),
@@ -54,35 +52,6 @@ const el = {
 
 const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-function getHiddenConversations() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(HIDDEN_STORAGE_KEY) || "[]");
-    return new Set(Array.isArray(raw) ? raw.map(String) : []);
-  } catch (_) {
-    return new Set();
-  }
-}
-
-function saveHiddenConversations(hiddenSet) {
-  try {
-    if (hiddenSet.size === 0) {
-      localStorage.removeItem(HIDDEN_STORAGE_KEY);
-    } else {
-      localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify([...hiddenSet]));
-    }
-  } catch (_) {}
-}
-
-function updateRestoreHiddenButton(hiddenCount) {
-  if (!el.btnRestoreHidden) return;
-  if (hiddenCount > 0) {
-    el.btnRestoreHidden.textContent = `MOSTRAR OCULTOS (${hiddenCount})`;
-    el.btnRestoreHidden.classList.remove("d-none");
-  } else {
-    el.btnRestoreHidden.classList.add("d-none");
-  }
-}
-
 function resetActiveConversationView() {
   activeConversationId = null;
   el.chatTitle.textContent = "Selecciona o crea una conversación";
@@ -103,25 +72,51 @@ function resetActiveConversationView() {
     </div>`;
 }
 
-function hideConversation(conversationId) {
-  if (isSending) return;
-  const hidden = getHiddenConversations();
-  hidden.add(String(conversationId));
-  saveHiddenConversations(hidden);
+async function deleteConversation(conversationId, btnEl = null) {
+  if (isSending || !conversationId) return;
 
-  if (String(activeConversationId) === String(conversationId)) {
-    selectionSeq++;
-    clearError();
-    resetActiveConversationView();
-    setStatus("Listo", "success");
+  const confirmed = window.confirm(
+    "¿Eliminar permanentemente esta conversación y todos sus mensajes de la base de datos? Esta acción no se puede deshacer."
+  );
+  if (!confirmed) return;
+
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "...";
   }
 
-  renderConversations();
-}
+  clearError();
+  setStatus("Eliminando...", "warning");
 
-function restoreHiddenConversations() {
-  saveHiddenConversations(new Set());
-  renderConversations();
+  try {
+    const raw = await callWebhook({
+      accion: "eliminar_conversacion",
+      conversation_id: conversationId
+    });
+    const data = Array.isArray(raw) ? (raw[0] || {}) : raw;
+    if (data.ok === false) {
+      throw new Error(data.error?.message || data.error || "No se pudo eliminar");
+    }
+
+    conversations = conversations.filter(
+      (c) => String(c.id) !== String(conversationId)
+    );
+
+    if (String(activeConversationId) === String(conversationId)) {
+      selectionSeq++;
+      resetActiveConversationView();
+    }
+
+    renderConversations();
+    setStatus("Listo", "success");
+  } catch (err) {
+    setStatus("Error", "danger");
+    showError(`No se pudo eliminar la conversación: ${err.message}`);
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = "ELIMINAR";
+    }
+  }
 }
 
 function getStoredTheme() {
@@ -349,8 +344,7 @@ async function loadConversations(selectId = null, options = {}) {
 
     renderConversations();
 
-    const hiddenIds = getHiddenConversations();
-    const firstVisible = conversations.find((c) => !hiddenIds.has(String(c.id)));
+    const firstVisible = conversations[0];
 
     if (targetId) {
       await selectConversation(targetId, Boolean(options.autoFocus));
@@ -382,12 +376,8 @@ function getTemaTag(conv) {
 
 function renderConversations() {
   const query = el.searchConv ? el.searchConv.value.trim().toLowerCase() : "";
-  const hiddenIds = getHiddenConversations();
-  const hiddenPresentCount = conversations.filter((c) => hiddenIds.has(String(c.id))).length;
-  updateRestoreHiddenButton(hiddenPresentCount);
 
   const visible = conversations.filter((conv) => {
-    if (hiddenIds.has(String(conv.id))) return false;
     if (!query) return true;
     const titulo = String(conv.titulo || "").toLowerCase();
     const tema = String(conv.tema || TEMAS[conv.tema_id] || "").toLowerCase();
@@ -398,9 +388,7 @@ function renderConversations() {
   if (!visible.length) {
     el.convList.innerHTML = query
       ? `<div class="list-empty">SIN_COINCIDENCIAS<br>Prueba otro término de búsqueda.</div>`
-      : hiddenPresentCount > 0
-        ? `<div class="list-empty">HILOS_OCULTOS (${hiddenPresentCount})<br>Usa "MOSTRAR OCULTOS" arriba o crea un hilo nuevo.</div>`
-        : `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
+      : `<div class="list-empty">SIN_CONVERSACIONES<br>El archivo está vacío.</div>`;
     return;
   }
 
@@ -418,19 +406,19 @@ function renderConversations() {
         <span class="conv-tag">${escapeHtml(getTemaTag(conv))}</span>
         <div class="conv-top-right">
           <span class="conv-state">${escapeHtml(conv.estado || "activa")}</span>
-          <button type="button" class="btn-hide-conv" title="Ocultar conversación de esta lista" aria-label="Ocultar conversación">OCULTAR</button>
+          <button type="button" class="btn-delete-conv" title="Eliminar conversación permanentemente" aria-label="Eliminar conversación">ELIMINAR</button>
         </div>
       </div>
       <div class="conv-title">${escapeHtml(conv.titulo || "Sin título")}</div>
     `;
     div.querySelector(".conv-tag").title = temaNombre;
 
-    const hideBtn = div.querySelector(".btn-hide-conv");
-    hideBtn.addEventListener("click", (e) => {
+    const deleteBtn = div.querySelector(".btn-delete-conv");
+    deleteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      hideConversation(conv.id);
+      deleteConversation(conv.id, deleteBtn);
     });
-    hideBtn.addEventListener("keydown", (e) => {
+    deleteBtn.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.stopPropagation();
       }
@@ -743,10 +731,6 @@ el.inputPregunta.addEventListener("keydown", (e) => {
 
 if (el.searchConv) {
   el.searchConv.addEventListener("input", renderConversations);
-}
-
-if (el.btnRestoreHidden) {
-  el.btnRestoreHidden.addEventListener("click", restoreHiddenConversations);
 }
 
 if (el.btnCopyConvId) {
