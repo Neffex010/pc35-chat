@@ -147,7 +147,6 @@ button {
   display: none !important;
 }
 
-/* Scrollbars técnicas */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
@@ -172,9 +171,6 @@ button {
   background: var(--cyan);
 }
 
-/* ==========================================================================
-SHELL · NAVBAR · FOOTER
-========================================================================== */
 .topbar {
   display: flex;
   flex: none;
@@ -324,9 +320,6 @@ SHELL · NAVBAR · FOOTER
   outline-offset: 2px;
 }
 
-/* ==========================================================================
-LAYOUT BENTO
-========================================================================== */
 .bento-app {
   display: grid;
   flex: 1 1 auto;
@@ -375,9 +368,6 @@ LAYOUT BENTO
   flex: 1 1 auto;
 }
 
-/* ==========================================================================
-MÓDULO 1 · MARCA / SISTEMA
-========================================================================== */
 .brand-card {
   flex: none;
   gap: 7px;
@@ -538,22 +528,16 @@ MÓDULO 1 · MARCA / SISTEMA
 }
 
 @keyframes pulse-dot {
-
-  0%,
-  100% {
+  0%, 100% {
     transform: scale(1);
     opacity: 1;
   }
-
   50% {
     transform: scale(1.3);
     opacity: 0.5;
   }
 }
 
-/* ==========================================================================
-BOTONES BRUTALISTAS
-========================================================================== */
 .btn-brutal {
   display: inline-flex;
   align-items: center;
@@ -639,9 +623,6 @@ BOTONES BRUTALISTAS
   width: 100%;
 }
 
-/* ==========================================================================
-PANELES Y FORMULARIOS
-========================================================================== */
 .panel {
   flex: none;
 }
@@ -786,9 +767,6 @@ PANELES Y FORMULARIOS
   border-bottom-color: var(--ink-hard);
 }
 
-/* ==========================================================================
-MÓDULO 3 · ARCHIVO DE CONVERSACIONES
-========================================================================== */
 .archive-card {
   flex: 1 1 0%;
   min-height: 220px;
@@ -961,9 +939,6 @@ MÓDULO 3 · ARCHIVO DE CONVERSACIONES
   text-align: center;
 }
 
-/* ==========================================================================
-MÓDULO DERECHO 1 · HEADER DEL HILO
-========================================================================== */
 .chat-header {
   flex: none;
   flex-direction: row;
@@ -1076,9 +1051,6 @@ MÓDULO DERECHO 1 · HEADER DEL HILO
   background: var(--badge-neutral-bg);
 }
 
-/* ==========================================================================
-MÓDULO DERECHO 2 · STREAM DE MENSAJES
-========================================================================== */
 .stream-card {
   flex: 1 1 0%;
   min-height: 0;
@@ -1182,7 +1154,6 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   letter-spacing: 0.1em;
 }
 
-/* Burbujas */
 .msg-bubble {
   display: flex;
   flex: none;
@@ -1202,7 +1173,6 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
     opacity: 0;
     transform: translateY(5px);
   }
-
   to {
     opacity: 1;
     transform: none;
@@ -1382,9 +1352,6 @@ MÓDULO DERECHO 2 · STREAM DE MENSAJES
   background: var(--lime);
 }
 
-/* ==========================================================================
-MÓDULO DERECHO 3 · DOCK DE ENTRADA
-========================================================================== */
 .composer-card {
   flex: none;
   padding: 12px 14px;
@@ -1484,11 +1451,7 @@ MÓDULO DERECHO 3 · DOCK DE ENTRADA
   transform: translateX(2px);
 }
 
-/* ==========================================================================
-RESPONSIVE
-========================================================================== */
 @media (max-width: 768px) {
-
   html,
   body {
     height: auto;
@@ -1589,7 +1552,6 @@ RESPONSIVE
 }
 
 @media (max-width: 560px) {
-
   .topbar-link--section,
   .composer-hint {
     display: none;
@@ -1608,7 +1570,6 @@ RESPONSIVE
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {

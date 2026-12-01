@@ -285,7 +285,6 @@ async function checkRequestStatus(conversationId, requestId) {
       return statusData;
     }
   } catch {
-    // Si falla la consulta de estado, se continúa con el manejo de error estándar
   }
   return null;
 }
