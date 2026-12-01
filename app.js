@@ -917,3 +917,161 @@ loadConversations();
   });
 })();
 /* END PC35-CHAT JS POLISH */
+/* PC35-CHAT SOUND ENGINE */
+(function () {
+  const SOUND_KEY = "pc35-chat-sound";
+  let ctx = null;
+  let awaitingReply = false;
+
+  const isEnabled = () => {
+    try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch (_) { return true; }
+  };
+
+  const unlock = () => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  };
+
+  function tone(notes) {
+    if (!isEnabled()) return;
+    const ac = unlock();
+    if (!ac || ac.state !== "running") return;
+
+    const t0 = ac.currentTime;
+    for (const n of notes) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = n.type || "triangle";
+      osc.frequency.setValueAtTime(n.f1, t0 + (n.at || 0));
+      if (n.f2) osc.frequency.exponentialRampToValueAtTime(n.f2, t0 + (n.at || 0) + n.dur);
+
+      const vol = n.vol || 0.06;
+      gain.gain.setValueAtTime(0.0001, t0 + (n.at || 0));
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + (n.at || 0) + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (n.at || 0) + n.dur);
+
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t0 + (n.at || 0));
+      osc.stop(t0 + (n.at || 0) + n.dur + 0.015);
+    }
+  }
+
+  const fx = {
+    tick: () => tone([{ f1: 1150, dur: 0.025, type: "sine", vol: 0.035 }]),
+    send: () => tone([{ f1: 440, f2: 660, dur: 0.075, type: "triangle", vol: 0.055 }]),
+    receive: () => tone([
+      { f1: 587.33, dur: 0.09, at: 0, type: "triangle", vol: 0.065 },
+      { f1: 880.0, dur: 0.14, at: 0.08, type: "triangle", vol: 0.065 }
+    ]),
+    create: () => tone([
+      { f1: 523.25, dur: 0.07, at: 0, type: "triangle", vol: 0.06 },
+      { f1: 659.25, dur: 0.07, at: 0.06, type: "triangle", vol: 0.06 },
+      { f1: 783.99, dur: 0.11, at: 0.12, type: "triangle", vol: 0.06 }
+    ]),
+    warn: () => tone([{ f1: 330, dur: 0.045, type: "square", vol: 0.03 }]),
+    del: () => tone([{ f1: 360, f2: 200, dur: 0.14, type: "sawtooth", vol: 0.045 }]),
+    error: () => tone([
+      { f1: 185, dur: 0.08, at: 0, type: "sawtooth", vol: 0.045 },
+      { f1: 155, dur: 0.11, at: 0.09, type: "sawtooth", vol: 0.045 }
+    ])
+  };
+
+  // Botón compacto en .brand-btns junto a AUTO y Recargar
+  const brandBtns = document.querySelector(".brand-btns");
+  if (brandBtns && !document.getElementById("btnSound")) {
+    const btn = document.createElement("button");
+    btn.id = "btnSound";
+    btn.type = "button";
+    btn.className = "btn-brutal btn-icon";
+    const sync = () => {
+      const on = isEnabled();
+      btn.textContent = on ? "🔊" : "🔇";
+      btn.title = on ? "Sonido: Activado (clic para silenciar)" : "Sonido: Silenciado (clic para activar)";
+      btn.setAttribute("aria-label", btn.title);
+    };
+    btn.addEventListener("click", () => {
+      const next = !isEnabled();
+      try { localStorage.setItem(SOUND_KEY, next ? "on" : "off"); } catch (_) {}
+      sync();
+      if (next) { unlock(); fx.tick(); }
+    });
+    sync();
+    brandBtns.insertBefore(btn, brandBtns.firstChild);
+  }
+
+  // Desbloqueo inicial de AudioContext
+  const bootAudio = () => {
+    if (isEnabled()) unlock();
+    document.removeEventListener("pointerdown", bootAudio);
+    document.removeEventListener("keydown", bootAudio);
+  };
+  document.addEventListener("pointerdown", bootAudio, { passive: true });
+  document.addEventListener("keydown", bootAudio, { passive: true });
+
+  // Eventos de formularios y navegación de hilos
+  document.getElementById("formMessage")?.addEventListener("submit", () => {
+    awaitingReply = true;
+    fx.send();
+  });
+
+  document.getElementById("formNewConv")?.addEventListener("submit", () => {
+    awaitingReply = false;
+    fx.create();
+  });
+
+  document.getElementById("convList")?.addEventListener("click", (e) => {
+    if (e.target.closest(".btn-delete-conv")) return;
+    if (e.target.closest(".conv-item")) {
+      awaitingReply = false;
+      fx.tick();
+    }
+  });
+
+  document.getElementById("btnRefresh")?.addEventListener("click", () => {
+    awaitingReply = false;
+    fx.tick();
+  });
+
+  // Clics en copiar, tema y confirmación de borrado
+  document.addEventListener("click", (e) => {
+    const delBtn = e.target.closest(".btn-delete-conv");
+    if (delBtn) {
+      if (delBtn.classList.contains("is-confirming")) fx.warn();
+      else fx.del();
+      return;
+    }
+    if (e.target.closest("#btnTheme, #btnCopyConvId, #btnExportMd, .btn-copy-msg, .btn-copy-code")) {
+      fx.tick();
+    }
+  });
+
+  // Detectar llegada de respuesta del asistente (sin sonar al cargar historial)
+  const streamEl = document.getElementById("messagesContainer");
+  if (streamEl) {
+    new MutationObserver(() => {
+      if (!awaitingReply) return;
+      const assistants = streamEl.querySelectorAll(".msg-assistant");
+      const last = assistants[assistants.length - 1];
+      if (last && !last.querySelector(".msg-typing") && last.querySelector(".msg-body")?.textContent.trim()) {
+        awaitingReply = false;
+        fx.receive();
+      }
+    }).observe(streamEl, { childList: true, subtree: true, characterData: true });
+  }
+
+  // Detectar aparición de alerta roja
+  const alertEl = document.getElementById("alertBox");
+  if (alertEl) {
+    new MutationObserver(() => {
+      if (!alertEl.classList.contains("d-none")) {
+        awaitingReply = false;
+        fx.error();
+      }
+    }).observe(alertEl, { attributes: true, attributeFilter: ["class"] });
+  }
+})();
+/* END PC35-CHAT SOUND ENGINE */
