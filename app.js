@@ -798,3 +798,122 @@ systemDarkQuery.addEventListener("change", () => {
 applyTheme(getStoredTheme());
 updateComposerUI();
 loadConversations();
+/* PC35-CHAT JS POLISH */
+(function () {
+  let activeConfirmBtn = null;
+  let confirmTimer = null;
+
+  function resetDeleteConfirm() {
+    clearTimeout(confirmTimer);
+    if (activeConfirmBtn && activeConfirmBtn.isConnected) {
+      delete activeConfirmBtn.dataset.confirming;
+      activeConfirmBtn.classList.remove("is-confirming");
+      activeConfirmBtn.textContent = "ELIMINAR";
+    }
+    activeConfirmBtn = null;
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn-delete-conv");
+    if (!btn) {
+      if (activeConfirmBtn) resetDeleteConfirm();
+      return;
+    }
+
+    if (btn.dataset.confirming === "1") {
+      clearTimeout(confirmTimer);
+      delete btn.dataset.confirming;
+      btn.classList.remove("is-confirming");
+      activeConfirmBtn = null;
+
+      // Truco seguro: permite que el evento original continúe, pero fuerza el confirm a true
+      const origConfirm = window.confirm;
+      window.confirm = () => true;
+      setTimeout(() => { window.confirm = origConfirm; }, 0);
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (activeConfirmBtn && activeConfirmBtn !== btn) resetDeleteConfirm();
+    activeConfirmBtn = btn;
+    btn.dataset.confirming = "1";
+    btn.classList.add("is-confirming");
+    btn.textContent = "¿SEGURO?";
+    confirmTimer = setTimeout(resetDeleteConfirm, 3200);
+  }, true);
+
+  const promptEl = document.getElementById("inputPregunta");
+  if (promptEl) {
+    const resizePrompt = () => {
+      promptEl.style.height = "auto";
+      promptEl.style.height = promptEl.value ? `${Math.min(promptEl.scrollHeight, 140)}px` : "";
+    };
+    promptEl.addEventListener("input", resizePrompt);
+    promptEl.form?.addEventListener("submit", () => setTimeout(resizePrompt, 0));
+  }
+
+  const copyIdBtn = document.getElementById("btnCopyConvId");
+  if (copyIdBtn && copyIdBtn.parentElement) {
+    // 4. Protección contra duplicación si el script se inyectara en caliente (HMR)
+    if (!document.getElementById("btnExportMd")) {
+      const expBtn = document.createElement("button");
+      expBtn.id = "btnExportMd";
+      expBtn.type = "button";
+      expBtn.className = "btn-brutal btn-copy-id d-none";
+      expBtn.title = "Descargar conversación en Markdown";
+      expBtn.textContent = "EXPORTAR .MD";
+      copyIdBtn.parentElement.insertBefore(expBtn, copyIdBtn.nextSibling);
+
+      const syncVisibility = () => expBtn.classList.toggle("d-none", copyIdBtn.classList.contains("d-none"));
+      new MutationObserver(syncVisibility).observe(copyIdBtn, { attributes: true, attributeFilter: ["class"] });
+      syncVisibility();
+
+      expBtn.addEventListener("click", () => {
+        const title = (document.getElementById("chatTitle")?.textContent || "conversacion").trim();
+        const meta = (document.getElementById("chatMeta")?.textContent || "").trim();
+        const bubbles = [...document.querySelectorAll("#messagesContainer .msg-bubble")];
+        if (!bubbles.length) return;
+
+        const md = [`# ${title}`, meta ? `> ${meta}` : "", ""].concat(
+          bubbles.map((b) => {
+            const role = b.querySelector(".msg-role")?.textContent?.trim() || "MSG";
+            const time = b.querySelector(".msg-time")?.textContent?.trim() || "";
+            const body = b.querySelector(".msg-body")?.innerText?.trim() || "";
+            return `### ${role}${time ? ` (${time})` : ""}\n\n${body}\n`;
+          })
+        ).join("\n");
+
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "hilo-pc35";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+        a.download = `${slug}.md`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    }
+    
+    copyIdBtn.addEventListener("click", () => {
+      copyIdBtn.textContent = "✓ COPIADO";
+      setTimeout(() => {
+        if (copyIdBtn.textContent === "✓ COPIADO") copyIdBtn.textContent = "COPIAR ID";
+      }, 1400);
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      const search = document.getElementById("searchConv");
+      if (search) { e.preventDefault(); search.focus(); search.select(); }
+    } else if (e.key === "Escape") {
+      if (activeConfirmBtn) { resetDeleteConfirm(); return; }
+      const search = document.getElementById("searchConv");
+      if (document.activeElement === search && search.value) {
+        search.value = "";
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+  });
+})();
+/* END PC35-CHAT JS POLISH */

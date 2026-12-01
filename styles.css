@@ -1578,3 +1578,45 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+/* PC35-CHAT POLISH */
+.btn-delete-conv.is-confirming {
+  position: relative;
+  overflow: hidden;
+  padding: 2px 7px 4px;
+  color: var(--ink-hard);
+  background: var(--orange);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  transform: translate(-1px, -1px);
+  animation: brutal-nudge 0.22s ease;
+}
+
+.btn-delete-conv.is-confirming:hover:not(:disabled) {
+  color: var(--ink-hard);
+  background: var(--red);
+}
+
+.btn-delete-conv.is-confirming::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2.5px;
+  background: var(--ink-hard);
+  transform-origin: left center;
+  animation: confirm-drain 3.2s linear forwards;
+}
+
+@keyframes brutal-nudge {
+  0% { transform: translate(0, 0); }
+  30% { transform: translate(-2px, -1px); }
+  65% { transform: translate(1px, -1px); }
+  100% { transform: translate(-1px, -1px); }
+}
+
+@keyframes confirm-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+/* END PC35-CHAT POLISH */
